@@ -448,10 +448,31 @@ stat card and one chart widget.
 channel (`InteractsWithNotifications` trait), the flash bridge (`Notifier`
 service), in-toast link/emit actions, `NotificationStatus` icons/colours, and
 the bundle's first shipped Stimulus controller. Form saves, wizards and delete
-actions now raise toasts. `NTF-03` (persisted notifications with an unread
-indicator) and the `PluginInterface` + example plugin remain outstanding.
-*Remaining acceptance:* the plugin system loads with only a `composer require` +
-its own autoconfiguration; persisted toasts survive a full page reload.
+actions now raise toasts.
+
+**The plugin system is now fully delivered.** A plugin is a Symfony bundle; its
+resources, widgets, dashboards, and pages auto-discover via autoconfiguration
+with no Atrium-specific registration. The public surface added this cycle:
+`Atrium\Page\PanelPage` (abstract) — standalone admin pages with their own route
+and navigation entry, served at `/admin/{slug}`, sharing the slug namespace with
+dashboards and resources (collisions fail fast on boot). A `PanelPage` renders
+content either as an Atrium component `Schema` (`content()`) or via its own Twig
+template into the panel shell (`template()` + `templateContext()`; `template()`
+wins when both are present). Pages are auto-discovered via the `atrium.page` tag
+and listed under a new "Pages" navigation group; `PanelPageRegistry` is the
+corresponding registry. `Atrium\Plugin\PluginInterface` (with optional
+`name()`/`version()`/`description()` introspection) and `Atrium\Plugin\PluginRegistry`
+are collected via the `atrium.plugin` tag; the new `php bin/console atrium:plugins`
+console command lists every installed plugin. Third-party field types (`Field`
+subclasses) and infolist entry types (`Entry` subclasses) are documented and
+integration-tested to render from their own bundle's Twig template namespace with
+no additional registration. An example plugin (`atriumphp/acme-reports`) is
+installed in the playground via a Composer path repository. Integration guide:
+`docs/integration-guide/plugins/`.
+
+`NTF-03` (persisted notifications with an unread indicator) remains deferred to
+a later release.
+*Remaining acceptance:* persisted toasts survive a full page reload.
 
 ### Phase 7 — Monorepo split, docs, release
 Extract packages per §7 with `symplify/monorepo-builder`; verify each is

@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Plugin system (`PLG-*`).** A plugin is a Symfony bundle; the resources,
+  widgets, dashboards, and pages it ships auto-discover via autoconfiguration
+  with no Atrium-specific registration. New public API:
+  - **`Atrium\Page\PanelPage`** (abstract) — standalone admin pages with their
+    own route and navigation entry, served at `/admin/{slug}` (sharing the slug
+    namespace with dashboards and resources; collisions fail fast on boot). A
+    page renders an Atrium component `Schema` via `content()`, or its own Twig
+    template into the panel shell via `template()` + `templateContext()`
+    (`template()` wins when both are defined). Auto-discovered via the
+    `atrium.page` tag; listed in a new **"Pages"** navigation group.
+    `Atrium\Page\PanelPageRegistry` is the corresponding registry.
+  - **`Atrium\Plugin\PluginInterface`** (optional introspection:
+    `name()`/`version()`/`description()`) + **`Atrium\Plugin\PluginRegistry`**,
+    collected via the `atrium.plugin` tag. New `php bin/console atrium:plugins`
+    console command lists installed plugins.
+  - **Third-party field and entry types** — `Field` subclasses and `Entry`
+    subclasses from any bundle auto-render from their bundle's own Twig template
+    namespace with no additional registration (documented and covered by
+    integration tests). Integration guide:
+    [`docs/integration-guide/plugins/`](docs/integration-guide/plugins/).
+
 - **Notifications subsystem — live toasts + flash bridge (`NTF-01`, `NTF-02`).**
   A new `Atrium\Notification` layer delivers transient toast messages through
   two channels without consumer JavaScript. The **`Notification`** fluent builder
