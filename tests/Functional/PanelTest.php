@@ -68,10 +68,18 @@ final class PanelTest extends WebTestCase
 
         // The dashboards group comes first; within the resources group,
         // getNavigationSort(-5) puts the badged entry ahead of the unweighted ones.
+        // (The Pages group sits between dashboards and resources, so assert the
+        // relative order of the badged resource against an unweighted one rather
+        // than a fixed index.)
         $labels = $crawler->filter('aside nav a span.flex-1')->each(static fn ($node): string => trim($node->text()));
         self::assertNotEmpty($labels);
         self::assertSame('Insights', $labels[0]);
-        self::assertSame('Badged tags', $labels[1]);
+        self::assertContains('Badged tags', $labels);
+        self::assertContains('Tags', $labels);
+        self::assertLessThan(
+            array_search('Tags', $labels, true),
+            array_search('Badged tags', $labels, true),
+        );
     }
 
     public function testUnlistedResourceIsStillReachable(): void
