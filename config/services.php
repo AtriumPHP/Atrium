@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Atrium\Command\ListPluginsCommand;
 use Atrium\Controller\AdminController;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
@@ -49,6 +50,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set(PluginRegistry::class)
         ->args([tagged_iterator('atrium.plugin')])
         ->public();
+
+    $services->set(ListPluginsCommand::class)
+        ->args([service(PluginRegistry::class)])
+        ->tag('console.command');
 
     $services->set(AdminController::class)
         ->args([

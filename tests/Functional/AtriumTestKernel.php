@@ -317,6 +317,11 @@ class AtriumTestKernel extends Kernel
             ->autoconfigure()
             ->autowire();
 
+        // Plugin fixture (tagged atrium.plugin via autoconfiguration).
+        $services->set(Fixtures\Plugin\SamplePlugin::class)
+            ->autoconfigure()
+            ->autowire();
+
         // Bind the backend-agnostic read/write layer to in-memory adapters. One
         // SampleData instance per boot backs both providers, so reads and relation
         // queries share the same fixture objects (a single in-memory backend).
