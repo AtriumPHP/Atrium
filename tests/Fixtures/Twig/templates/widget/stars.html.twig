@@ -1,0 +1,4 @@
+{# A deliberately minimal foreign-namespace widget proving a plugin field type
+   renders through the uniform component renderer. `field` and the live form
+   context are provided by @Atrium/components/form/field.html.twig. #}
+<div data-test="stars-widget" data-field="{{ field.getName() }}">★ foreign widget rendered ★</div>

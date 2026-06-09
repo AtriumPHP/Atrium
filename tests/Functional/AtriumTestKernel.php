@@ -322,6 +322,13 @@ class AtriumTestKernel extends Kernel
             ->autoconfigure()
             ->autowire();
 
+        // PLG-07/09: a resource whose create form includes a field type whose
+        // widget template lives outside the @Atrium namespace, proving
+        // third-party field types render with no core registration.
+        $services->set(Fixtures\Resource\StarsTagResource::class)
+            ->autoconfigure()
+            ->autowire();
+
         // Bind the backend-agnostic read/write layer to in-memory adapters. One
         // SampleData instance per boot backs both providers, so reads and relation
         // queries share the same fixture objects (a single in-memory backend).
