@@ -26,6 +26,7 @@ The guide is split by module (these mirror the planned package split):
 | [`panel/`](panel/customization.md) | [Customising the panel](panel/customization.md) — brand, theme colour, dark mode, shell/template overrides, the `/admin` landing screen |
 | [`notifications/`](notifications/overview.md) | [Notifications overview](notifications/overview.md) — live toasts, flash bridge, in-toast actions, statuses |
 | [`data/`](data/providers.md) | [`DataProviderInterface`, `DataWriterInterface`, `DataQuery`](data/providers.md), [query scoping](data/query-scoping.md) |
+| [`plugins/`](plugins/overview.md) | [Overview](plugins/overview.md) (a plugin is a Symfony bundle; `PluginInterface`, `atrium:plugins`), [panel pages](plugins/panel-pages.md), [custom field types](plugins/custom-field-types.md), [custom entry types](plugins/custom-entry-types.md) |
 
 ## Page format (canonical template)
 
