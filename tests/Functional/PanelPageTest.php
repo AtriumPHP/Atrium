@@ -62,4 +62,19 @@ final class PanelPageTest extends KernelTestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('Empty page', (string) $response->getContent());
     }
+
+    public function testHiddenPageIsReachableButNotInNav(): void
+    {
+        $kernel = self::bootKernel();
+        $response = $kernel->handle(Request::create('/admin/hidden-report'), HttpKernelInterface::MAIN_REQUEST, true);
+        $content = (string) $response->getContent();
+
+        // Reachable: the page itself renders.
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('HIDDEN-OK', $content);
+
+        // Hidden: no navigation LINK points at it (the title may appear as the
+        // page heading, but there must be no sidebar <a href> to its route).
+        self::assertStringNotContainsString('href="/admin/hidden-report"', $content);
+    }
 }

@@ -52,6 +52,7 @@ use Atrium\Tests\Fixtures\Widget\ParamsStatsWidget;
 use Atrium\Tests\Fixtures\Widget\SalesChartWidget;
 use Atrium\Tests\Functional\Fixtures\Page\EmptyPanelPage;
 use Atrium\Tests\Functional\Fixtures\Page\ForbiddenPanelPage;
+use Atrium\Tests\Functional\Fixtures\Page\HiddenPanelPage;
 use Atrium\Tests\Functional\Fixtures\Page\ReportPanelPage;
 use Atrium\Tests\Functional\Fixtures\Page\TwigPanelPage;
 use Psr\Log\NullLogger;
@@ -308,6 +309,10 @@ class AtriumTestKernel extends Kernel
             ->autowire();
 
         $services->set(EmptyPanelPage::class)
+            ->autoconfigure()
+            ->autowire();
+
+        $services->set(HiddenPanelPage::class)
             ->autoconfigure()
             ->autowire();
 
