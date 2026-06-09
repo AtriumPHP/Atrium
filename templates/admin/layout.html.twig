@@ -33,9 +33,10 @@
                 amber:   'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
                 sky:     'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
             } %}
-            {# Dashboards and resources are separate groups, divided by a rule. #}
+            {# Dashboards, pages and resources are separate groups, divided by a rule. #}
             {% set navGroups = [
                 { label: null, items: panel.dashboards },
+                { label: 'Pages', items: panel.pages },
                 { label: 'Resources', items: panel.resources },
             ]|filter(group => group.items is not empty) %}
             {% for group in navGroups %}

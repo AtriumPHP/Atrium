@@ -6,6 +6,7 @@ namespace Atrium\Tests\Functional;
 
 use Atrium\Controller\AdminController;
 use Atrium\Dashboard\DashboardRegistry;
+use Atrium\Page\PanelPageRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Resource\ResourceRegistry;
 use Atrium\Tests\Fixtures\Resource\ProjectResource;
@@ -41,6 +42,7 @@ final class NoDataProviderTest extends KernelTestCase
             $twig,
             $resources,
             new DashboardRegistry([]),
+            new PanelPageRegistry([]),
             'Atrium',
             '/admin',
             new ParentRelationResolver($resources),

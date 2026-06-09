@@ -6,6 +6,7 @@ use Atrium\Controller\AdminController;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\Notification\Notifier;
+use Atrium\Page\PanelPageRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Relation\RelationResolver;
 use Atrium\Resource\ResourceRegistry;
@@ -40,11 +41,16 @@ return static function (ContainerConfigurator $container): void {
         ->args([tagged_iterator('atrium.dashboard')])
         ->public();
 
+    $services->set(PanelPageRegistry::class)
+        ->args([tagged_iterator('atrium.page')])
+        ->public();
+
     $services->set(AdminController::class)
         ->args([
             service('twig'),
             service(ResourceRegistry::class),
             service(DashboardRegistry::class),
+            service(PanelPageRegistry::class),
             param('atrium.brand'),
             param('atrium.path_prefix'),
             service(ParentRelationResolver::class),

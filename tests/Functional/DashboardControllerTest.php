@@ -8,6 +8,7 @@ use Atrium\Controller\AdminController;
 use Atrium\Dashboard\Dashboard;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\Dashboard\DefaultDashboard;
+use Atrium\Page\PanelPageRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Resource\ResourceRegistry;
 use Atrium\Tests\Fixtures\Resource\TagResource;
@@ -73,7 +74,7 @@ final class DashboardControllerTest extends KernelTestCase
         $twig = self::getContainer()->get('twig');
         self::assertInstanceOf(Environment::class, $twig);
 
-        return new AdminController($twig, $resources, $dashboards, 'Atrium', '/admin', new ParentRelationResolver($resources), PropertyAccess::createPropertyAccessor(), null);
+        return new AdminController($twig, $resources, $dashboards, new PanelPageRegistry(), 'Atrium', '/admin', new ParentRelationResolver($resources), PropertyAccess::createPropertyAccessor(), null);
     }
 }
 

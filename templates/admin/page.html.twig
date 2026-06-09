@@ -1,0 +1,20 @@
+{% extends '@Atrium/admin/layout.html.twig' %}
+
+{% block title %}{{ page.getTitle() }} · {{ panel.brand }}{% endblock %}
+{% block heading %}{{ page.getTitle() }}{% endblock %}
+
+{% block body %}
+    {% if bodyTemplate is not null %}
+        {{ include(bodyTemplate, bodyContext) }}
+    {% elseif components is not empty %}
+        {{ include('@Atrium/components/layout/components.html.twig', {
+            components: components,
+            gridClass: 'grid-cols-1',
+        }) }}
+    {% else %}
+        <div class="rounded-2xl border border-dashed border-gray-300 bg-white/50 p-12 text-center dark:border-gray-700 dark:bg-gray-900/40">
+            <p class="font-medium text-gray-900 dark:text-gray-100">Empty page</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">This page returned no content. Implement <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs dark:bg-gray-800">content()</code> or <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs dark:bg-gray-800">template()</code>.</p>
+        </div>
+    {% endif %}
+{% endblock %}

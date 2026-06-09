@@ -9,7 +9,10 @@ use Atrium\Dashboard\DashboardConfiguration;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\Dashboard\DefaultDashboard;
 use Atrium\DataProvider\DataProviderInterface;
+use Atrium\Form\Schema;
 use Atrium\Page\PageContext;
+use Atrium\Page\PanelPage;
+use Atrium\Page\PanelPageRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Relation\ResolvedParentRelation;
 use Atrium\Resource\AdminResource;
@@ -36,6 +39,7 @@ final readonly class AdminController
         private Environment $twig,
         private ResourceRegistry $registry,
         private DashboardRegistry $dashboards,
+        private PanelPageRegistry $pages,
         private string $brand,
         private string $pathPrefix,
         private ParentRelationResolver $parentResolver,
@@ -58,8 +62,9 @@ final readonly class AdminController
     }
 
     /**
-     * Dispatch `/admin/{slug}` to a dashboard or a resource list — dashboards win
-     * (slugs are unique across both, see {@see assertNoSlugCollisions()}).
+     * Dispatch `/admin/{slug}` to a dashboard, a standalone panel page or a
+     * resource list — dashboards win, then pages, then resources (slugs are
+     * unique across all three, see {@see assertNoSlugCollisions()}).
      */
     public function page(string $slug): Response
     {
@@ -68,6 +73,13 @@ final readonly class AdminController
             $this->denyUnless($dashboard->canAccess());
 
             return $this->renderDashboard($dashboard, $slug);
+        }
+
+        if ($this->pages->hasSlug($slug)) {
+            $page = $this->pages->getBySlug($slug);
+            $this->denyUnless($page->canAccess());
+
+            return $this->renderPage($page);
         }
 
         return $this->resourceList($slug);
@@ -506,6 +518,21 @@ final readonly class AdminController
         ]);
     }
 
+    private function renderPage(PanelPage $page): Response
+    {
+        $template = $page->template();
+
+        return $this->render('@Atrium/admin/page.html.twig', [
+            'panel' => $this->panel($page->getSlug()),
+            'page' => $page,
+            'bodyTemplate' => $template,
+            'bodyContext' => null === $template ? [] : $page->templateContext(),
+            'components' => null === $template
+                ? ($page->content(new Schema()) ?? new Schema())->getComponents()
+                : [],
+        ]);
+    }
+
     /**
      * The dashboard registered at the root slug, or the built-in default.
      */
@@ -541,7 +568,7 @@ final readonly class AdminController
     }
 
     /**
-     * @return array{brand: string, pathPrefix: string, dashboards: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, resources: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>}
+     * @return array{brand: string, pathPrefix: string, dashboards: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, pages: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, resources: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>}
      */
     private function panel(?string $activeSlug = null): array
     {
@@ -572,12 +599,22 @@ final readonly class AdminController
             $dashboards[] = $this->dashboardNavItem(new DefaultDashboard(), $activeSlug);
         }
 
-        // The sidebar keeps dashboards and resources in separate, divided groups;
-        // the default dashboard's welcome cards list resources only.
+        $pages = [];
+        foreach ($this->pages->all() as $panelPage) {
+            if (!$panelPage->canAccess() || !$panelPage->shouldRegisterNavigation()) {
+                continue;
+            }
+            $pages[] = $this->panelPageNavItem($panelPage, $activeSlug);
+        }
+        usort($pages, static fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+
+        // The sidebar keeps dashboards, pages and resources in separate, divided
+        // groups; the default dashboard's welcome cards list resources only.
         return [
             'brand' => $this->brand,
             'pathPrefix' => $this->pathPrefix,
             'dashboards' => $dashboards,
+            'pages' => $pages,
             'resources' => $resources,
         ];
     }
@@ -626,15 +663,46 @@ final readonly class AdminController
     }
 
     /**
-     * Fail fast (PNL-07): a slug used by both a dashboard and a resource would
-     * silently shadow the resource, since `/admin/{slug}` checks dashboards first.
+     * @return array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}
+     */
+    private function panelPageNavItem(PanelPage $page, ?string $activeSlug): array
+    {
+        $slug = $page->getSlug();
+
+        return [
+            'slug' => $slug,
+            'label' => $page->getNavigationLabel(),
+            'group' => $page->getNavigationGroup(),
+            'icon' => $page->getNavigationIcon(),
+            'url' => rtrim($this->pathPrefix, '/').'/'.$slug,
+            'active' => $slug === $activeSlug,
+            'badge' => $page->getNavigationBadge(),
+            'badgeColor' => $page->getNavigationBadgeColor(),
+            'sort' => $page->getNavigationSort() ?? \PHP_INT_MAX,
+        ];
+    }
+
+    /**
+     * Fail fast (PNL-07): a slug used by more than one of dashboard/page/resource
+     * would silently shadow the loser, since `/admin/{slug}` checks dashboards,
+     * then pages, then resources.
      */
     private function assertNoSlugCollisions(): void
     {
         foreach ($this->dashboards->all() as $dashboard) {
             $slug = $dashboard->getSlug();
             if ($this->registry->hasSlug($slug)) {
-                throw new \LogicException(\sprintf('Slug "%s" is used by both dashboard %s and a resource; slugs must be unique across dashboards and resources.', $slug, $dashboard::class));
+                throw new \LogicException(\sprintf('Slug "%s" is used by both dashboard %s and a resource; slugs must be unique across dashboards, pages and resources.', $slug, $dashboard::class));
+            }
+            if ($this->pages->hasSlug($slug)) {
+                throw new \LogicException(\sprintf('Slug "%s" is used by both dashboard %s and panel page %s; slugs must be unique across dashboards, pages and resources.', $slug, $dashboard::class, $this->pages->getBySlug($slug)::class));
+            }
+        }
+
+        foreach ($this->pages->all() as $page) {
+            $slug = $page->getSlug();
+            if ($this->registry->hasSlug($slug)) {
+                throw new \LogicException(\sprintf('Slug "%s" is used by both panel page %s and a resource; slugs must be unique across dashboards, pages and resources.', $slug, $page::class));
             }
         }
     }
