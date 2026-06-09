@@ -7,6 +7,7 @@ use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\Notification\Notifier;
 use Atrium\Page\PanelPageRegistry;
+use Atrium\Plugin\PluginRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Relation\RelationResolver;
 use Atrium\Resource\ResourceRegistry;
@@ -43,6 +44,10 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set(PanelPageRegistry::class)
         ->args([tagged_iterator('atrium.page')])
+        ->public();
+
+    $services->set(PluginRegistry::class)
+        ->args([tagged_iterator('atrium.plugin')])
         ->public();
 
     $services->set(AdminController::class)

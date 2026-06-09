@@ -6,6 +6,7 @@ namespace Atrium;
 
 use Atrium\Dashboard\Dashboard;
 use Atrium\Page\PanelPage;
+use Atrium\Plugin\PluginInterface;
 use Atrium\Resource\AdminResource;
 use Atrium\Widget\Widget;
 use Symfony\Component\AssetMapper\AssetMapper;
@@ -112,6 +113,10 @@ final class AtriumBundle extends AbstractBundle
 
         $builder->registerForAutoconfiguration(PanelPage::class)
             ->addTag('atrium.page')
+        ;
+
+        $builder->registerForAutoconfiguration(PluginInterface::class)
+            ->addTag('atrium.plugin')
         ;
 
         $container->import(\dirname(__DIR__).'/config/services.php');
