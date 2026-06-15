@@ -38,7 +38,7 @@ final readonly class LoginController
 
         return new Response($this->twig->render($template, [
             'brand' => $this->brand,
-            'error' => $this->authenticationUtils->getLastAuthenticationError()?->getMessageKey(),
+            'error' => $this->authenticationUtils->getLastAuthenticationError(),
             'last_username' => $this->authenticationUtils->getLastUsername(),
         ]));
     }
