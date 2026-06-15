@@ -385,11 +385,24 @@ Add the imports near the top of `config/services.php`:
 use Atrium\Security\CurrentUser;
 ```
 
-Add the service registration before the `AdminController` block. The Security helper is injected only if the Security component is installed:
+Add the service registration before the `AdminController` block. The Security
+helper is injected only if the Security component is installed — `ignoreOnInvalid()`
+(the convention already used for `DataProviderInterface` at `config/services.php:68`)
+omits the argument when the service is absent, so the `?Security $security = null`
+default applies.
+
+> **Autoload note (degradation):** `CurrentUser` keeps a `use
+> Symfony\Bundle\SecurityBundle\Security;` and a `?UserInterface` return type. This
+> is safe when `symfony/security-*` is NOT installed: PHP does not autoload classes
+> named only in `use` statements or in nullable type hints when `null` is the value
+> passed/returned. `CurrentUser` must stay **always-registered** (the shell depends
+> on it), so it is not moved behind a conditional import like `config/doctrine.php`.
+> The production-without-Security path relies on these PHP semantics, not on the
+> package being present.
 
 ```php
     $services->set(CurrentUser::class)
-        ->args([service('security.helper')->nullOnInvalid()])
+        ->args([service('security.helper')->ignoreOnInvalid()])
         ->public();
 ```
 
@@ -611,6 +624,14 @@ Add after the `CurrentUser` registration:
         ->tag('kernel.event_subscriber');
 ```
 
+> **Why `nullOnInvalid()` here (not `ignoreOnInvalid()`):** the guard's nullable
+> `?Security` is the FIRST constructor arg, followed by the required
+> `bool $requireAuthentication`. `ignoreOnInvalid()` omits the positional slot and
+> would shift the `bool` into position 0. `nullOnInvalid()` passes an explicit
+> `null` and preserves positions. (Contrast `CurrentUser` / `LoginController`,
+> where the optional service is the LAST arg with a `= null` default, so
+> `ignoreOnInvalid()` — the codebase convention — is correct there.)
+
 - [ ] **Step 6: Run the gates**
 
 Run: `composer test -- --filter PanelAccessGuardTest && composer phpstan && composer cs`
@@ -797,7 +818,7 @@ Add registrations after the `AdminController` block:
             param('atrium.brand'),
             param('atrium.security.login_route_enabled'),
             param('atrium.security.login_template'),
-            service('security.authentication_utils')->nullOnInvalid(),
+            service('security.authentication_utils')->ignoreOnInvalid(),
         ])
         ->tag('controller.service_arguments');
 
@@ -887,7 +908,21 @@ In the `AdminController` args array, insert `service(CurrentUser::class)` after 
             service(DataProviderInterface::class)->ignoreOnInvalid(),
 ```
 
-- [ ] **Step 4: Render the user menu in the sidebar footer**
+- [ ] **Step 4: Ship the `log-out` icon (it is NOT in the bundled set)**
+
+`assets/icons/` ships 24 Lucide glyphs but no `log-out` — `atrium_icon('log-out', …)`
+would throw `IconNotFoundException` for every authenticated render. Create
+`assets/icons/log-out.svg` (Lucide `log-out`, MIT), matching the exact attribute
+format of the shipped icons (no trailing newline manipulation needed):
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>
+```
+
+Verify it resolves: `php bin/console ux:icons:search log-out` is not needed — just
+confirm the file exists with `ls assets/icons/log-out.svg`.
+
+- [ ] **Step 5: Render the user menu in the sidebar footer**
 
 In `templates/admin/layout.html.twig`, replace the footer block (lines 66-68, the "Powered by" div):
 
@@ -922,22 +957,22 @@ with:
         {% endif %}
 ```
 
-Note: `log-out` is a Lucide glyph; if the bundled `atrium` icon set lacks it, copy `assets/icons/log-out.svg` from the Lucide set or substitute an existing shipped glyph. Verify with: `ls assets/icons | grep -i log`.
+(`log-out.svg` was shipped in Step 4, so `atrium_icon('log-out', …)` resolves.)
 
-- [ ] **Step 5: Run the existing functional suite (anonymous shell still renders)**
+- [ ] **Step 6: Run the existing functional suite (anonymous shell still renders)**
 
 Run: `composer test -- --filter PanelTest`
 Expected: PASS — under `AtriumTestKernel` (no Security) `panel.user.authenticated` is false, so the footer shows "Powered by" exactly as before.
 
-- [ ] **Step 6: Run the gates**
+- [ ] **Step 7: Run the gates**
 
 Run: `composer phpstan && composer cs`
 Expected: green.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add src/Controller/AdminController.php config/services.php templates/admin/layout.html.twig
+git add src/Controller/AdminController.php config/services.php templates/admin/layout.html.twig assets/icons/log-out.svg
 git commit -m "PNL-05: user menu + logout in the panel shell"
 ```
 
@@ -994,8 +1029,10 @@ final class SecuredTestKernel extends AtriumTestKernel
      */
     public function registerBundles(): iterable
     {
-        yield from parent::registerBundles();
-        yield new SecurityBundle();
+        // Spread the parent's array rather than `yield from` — keeping this a
+        // plain array (not a generator) avoids a PHPStan return-type divergence
+        // against the parent's non-generator `iterable` signature.
+        return [...parent::registerBundles(), new SecurityBundle()];
     }
 
     public function getCacheDir(): string
@@ -1006,6 +1043,18 @@ final class SecuredTestKernel extends AtriumTestKernel
     protected function configureContainer(ContainerConfigurator $container): void
     {
         parent::configureContainer($container);
+
+        // form_login stores the last error/username in the session, and
+        // `enable_csrf: true` needs CSRF + a session. The base kernel configures
+        // neither; add them here. A second `framework` extension block merges with
+        // the parent's. Mock file session storage keeps tests isolated and fast.
+        $container->extension('framework', [
+            'csrf_protection' => ['enabled' => true],
+            'session' => [
+                'enabled' => true,
+                'storage_factory_id' => 'session.storage.factory.mock_file',
+            ],
+        ]);
 
         $container->extension('security', [
             'password_hashers' => [
@@ -1143,7 +1192,10 @@ final class SecurityFlowTest extends WebTestCase
 - [ ] **Step 4: Run the test to verify it fails, then passes**
 
 Run: `composer test -- --filter SecurityFlowTest`
-Expected first run may FAIL if the `log-out` icon or a wiring detail is off; fix per the message (icon substitution, CSRF field name). Re-run until PASS (5 tests).
+Expected: PASS (5 tests). The `log-out` icon (Task 5 Step 4) and the session/CSRF
+config (Step 2 above) are already in place, so the common failure modes are
+covered. If a redirect assertion fails, confirm the firewall's `access_control`
+allows `^/admin/login` before requiring `ROLE_ADMIN` on `^/admin`.
 
 - [ ] **Step 5: Run the FULL suite (two kernels now exist; ensure no cross-talk)**
 
@@ -1260,5 +1312,19 @@ git commit -m "PNL-05: authentication + authorization integration guide, CHANGEL
 
 - **Spec coverage:** themed login (Task 4) · user menu + logout (Task 5) · require-auth default + docs (Tasks 2, 3, 8) · hide nav user can't see (already via `canAccess()`; exercised/documented in Tasks 6, 8) · optional contract + fallback (Task 1) · secure-by-default auto-detected guard (Task 3) · graceful degradation (Tasks 6 step kernels, Task 7) · config surface (Task 2) — all mapped.
 - **Type consistency:** `CurrentUser` methods (`isAuthenticated`, `getUser`, `getDisplayName`, `getAvatarUrl`) used identically in Tasks 1, 5; `panel.user` shape (`authenticated`/`name`/`avatar`/`logoutUrl`) defined in Task 5 and asserted by selectors `[data-atrium-user]`/`[data-atrium-logout]` in Tasks 6–7; route names `atrium_login`/`atrium_logout` consistent across routes, guard allow-list, firewall config, and tests; param names `atrium.security.*` consistent across Tasks 2–4.
-- **Open risk flagged in-plan:** the `log-out` icon may not ship in the `atrium` set (Task 5 step 4 includes the check + substitution); `nullOnInvalid()` vs `ignoreOnInvalid()` — `nullOnInvalid()` passes `null` for the optional Security/AuthenticationUtils services (what the `?Type` constructors expect).
+- **Review fixes applied (review agent, 2026-06-15):**
+  - `log-out` icon is confirmed ABSENT from `assets/icons/` — now shipped as a hard
+    step (Task 5 Step 4) instead of a soft "verify/substitute" note.
+  - Optional-service references: `ignoreOnInvalid()` for `CurrentUser` /
+    `LoginController` (optional service is the LAST arg with a `= null` default,
+    matching the `DataProviderInterface` precedent); `nullOnInvalid()` for
+    `PanelAccessGuard` (nullable service precedes a required `bool`, so the position
+    must be preserved). The reviewer's "use `ignoreOnInvalid()` everywhere" was
+    corrected for the guard's signature.
+  - `SecuredTestKernel`: session + CSRF framework config added (form_login needs
+    both); `registerBundles()` returns a spread array, not a generator, to avoid a
+    PHPStan return-type divergence.
+  - Autoload-when-Security-absent: kept `CurrentUser` always-registered (the shell
+    depends on it) with an accurate note that `use`/nullable-hint references do not
+    autoload — the conditional-import (doctrine.php) pattern does not apply here.
 ```
