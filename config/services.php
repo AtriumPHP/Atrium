@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Atrium\Command\ListPluginsCommand;
 use Atrium\Controller\AdminController;
+use Atrium\Controller\LoginController;
+use Atrium\Controller\LogoutController;
 use Atrium\Security\CurrentUser;
 use Atrium\Security\PanelAccessGuard;
 use Atrium\Dashboard\DashboardRegistry;
@@ -80,6 +82,19 @@ return static function (ContainerConfigurator $container): void {
             service('property_accessor'),
             service(DataProviderInterface::class)->ignoreOnInvalid(),
         ])
+        ->tag('controller.service_arguments');
+
+    $services->set(LoginController::class)
+        ->args([
+            service('twig'),
+            param('atrium.brand'),
+            param('atrium.security.login_route_enabled'),
+            param('atrium.security.login_template'),
+            service('security.authentication_utils')->ignoreOnInvalid(),
+        ])
+        ->tag('controller.service_arguments');
+
+    $services->set(LogoutController::class)
         ->tag('controller.service_arguments');
 
     $services->set(Notifier::class)
