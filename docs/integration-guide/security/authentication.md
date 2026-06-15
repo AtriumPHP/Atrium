@@ -190,6 +190,12 @@ when no user is authenticated on a panel route. The host firewall's entry point
 handles the redirect to the login page. It is wholly inert when Security is not
 installed or when `require_authentication` is `false`.
 
+When your firewall's `access_control` already covers `^/admin` (as in the recipe
+above), that rule redirects anonymous users first and the guard never fires — the
+guard is then a **backstop** that keeps the panel closed even if a firewall is
+present but its `access_control` is missing or misscoped. It is not a replacement
+for `access_control`; configure both.
+
 ## Degradation
 
 When `symfony/security-bundle` is **not installed** the panel boots open: the
