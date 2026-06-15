@@ -622,7 +622,7 @@ final readonly class AdminController
                 'authenticated' => $this->currentUser->isAuthenticated(),
                 'name' => $this->currentUser->getDisplayName(),
                 'avatar' => $this->currentUser->getAvatarUrl(),
-                'logoutUrl' => $this->pathPrefix.'/logout',
+                'logoutUrl' => rtrim($this->pathPrefix, '/').'/logout',
             ],
         ];
     }

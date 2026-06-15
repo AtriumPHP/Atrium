@@ -73,7 +73,7 @@
                     </span>
                 {% endif %}
                 <span class="min-w-0 flex-1 truncate text-sm font-medium" data-atrium-user>{{ panel.user.name }}</span>
-                <a href="{{ panel.user.logoutUrl }}" title="Sign out" data-atrium-logout
+                <a href="{{ panel.user.logoutUrl }}" aria-label="Sign out" title="Sign out" data-atrium-logout
                    class="shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200">
                     {{ atrium_icon('log-out', { class: 'h-4 w-4' }) }}
                 </a>
