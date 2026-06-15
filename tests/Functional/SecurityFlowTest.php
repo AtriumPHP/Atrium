@@ -50,7 +50,7 @@ final class SecurityFlowTest extends WebTestCase
         $client->submit($form);
         $client->followRedirect();
 
-        self::assertSelectorExists('.text-red-700');
+        self::assertSelectorExists('[data-atrium-error]');
     }
 
     public function testSuccessfulLoginReachesPanelWithUserMenu(): void
@@ -72,8 +72,9 @@ final class SecurityFlowTest extends WebTestCase
 
         $client->request('GET', '/admin/logout');
 
-        // The firewall intercepts and redirects; the LogoutController never runs.
-        self::assertResponseRedirects();
+        // The firewall intercepts and redirects to its logout target; the
+        // LogoutController never runs.
+        self::assertResponseRedirects('/admin/login');
     }
 
     private function logIn(KernelBrowser $client): void
