@@ -98,4 +98,25 @@ final class PanelTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(403);
     }
+
+    public function testPanelBootsOpenWithoutSecurity(): void
+    {
+        // AtriumTestKernel registers no SecurityBundle: the guard is inert, the
+        // panel is reachable anonymously, and the shell shows no user menu.
+        $client = self::createClient();
+        $crawler = $client->request('GET', '/admin');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-atrium-user]'));
+        self::assertStringContainsString('Powered by', $crawler->filter('aside')->text());
+    }
+
+    public function testLoginPageIs404WithoutSecurity(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/admin/login');
+
+        // No AuthenticationUtils → the built-in login page is unavailable.
+        self::assertResponseStatusCodeSame(404);
+    }
 }
