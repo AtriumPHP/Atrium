@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Panel authentication (`PNL-05`, `AUT-01/02`).** Atrium is now
+  secure by default when Symfony's Security component is present. New public API:
+  - **`atrium_login`** route (`/admin/login`) — a fully themed login page, wired
+    to Symfony's `form_login` authenticator. Serves both GET (renders the form)
+    and POST (the credential check). Disable with `atrium.security.login_route_enabled: false`
+    when you supply your own login screen.
+  - **`atrium_logout`** route (`/admin/logout`) — intercepted by the host
+    firewall's logout listener. Point `logout.path` here.
+  - **User menu + logout** in the panel shell — shows the authenticated user's
+    display name (or Symfony identifier as fallback) and an avatar (when provided).
+  - **`PanelAccessGuard`** (`@internal`) — an event subscriber that enforces
+    authentication on every panel route (except `atrium_login` / `atrium_logout`)
+    after the firewall fires. Wholly inert when Security is not installed or when
+    `require_authentication: false`.
+  - **`Atrium\Security\AtriumUser`** interface **(public API)** — implement on
+    your `UserInterface` class to surface a `getDisplayName(): string` and
+    `getAvatarUrl(): ?string` in the user menu. Optional: the panel falls back to
+    the Symfony user identifier when absent.
+  - **`atrium.security.*` config keys** **(public API)**:
+    - `require_authentication` (`bool`, default `true`) — require an authenticated
+      user for panel routes when a firewall is present.
+    - `login_route_enabled` (`bool`, default `true`) — whether the built-in themed
+      login page is served.
+    - `login_template` (`string|null`, default `null`) — override the Twig template
+      for the login page.
+  Integration guide: [`docs/integration-guide/security/`](docs/integration-guide/security/).
+
 - **Plugin system (`PLG-*`).** A plugin is a Symfony bundle; the resources,
   widgets, dashboards, and pages it ships auto-discover via autoconfiguration
   with no Atrium-specific registration. New public API:
