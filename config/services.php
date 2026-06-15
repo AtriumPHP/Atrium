@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Atrium\Command\ListPluginsCommand;
 use Atrium\Controller\AdminController;
+use Atrium\Security\CurrentUser;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\Notification\Notifier;
@@ -54,6 +55,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ListPluginsCommand::class)
         ->args([service(PluginRegistry::class)])
         ->tag('console.command');
+
+    $services->set(CurrentUser::class)
+        ->args([service('security.helper')->ignoreOnInvalid()])
+        ->public();
 
     $services->set(AdminController::class)
         ->args([

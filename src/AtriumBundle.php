@@ -46,6 +46,24 @@ final class AtriumBundle extends AbstractBundle
                     ->info('Brand label shown in the panel shell.')
                     ->defaultValue('Atrium')
                 ->end()
+                ->arrayNode('security')
+                    ->info('Panel authentication behaviour (thin layer over Symfony Security).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('require_authentication')
+                            ->info('Require an authenticated user for panel routes when a firewall is present.')
+                            ->defaultTrue()
+                        ->end()
+                        ->booleanNode('login_route_enabled')
+                            ->info('Whether the built-in themed login page is served.')
+                            ->defaultTrue()
+                        ->end()
+                        ->scalarNode('login_template')
+                            ->info('Override template for the login page (defaults to the bundled one).')
+                            ->defaultNull()
+                        ->end()
+                    ->end()
+                ->end()
             ->end()
         ;
     }
@@ -92,12 +110,19 @@ final class AtriumBundle extends AbstractBundle
     }
 
     /**
-     * @param array{path_prefix: string, brand: string} $config
+     * @param array{
+     *     path_prefix: string,
+     *     brand: string,
+     *     security: array{require_authentication: bool, login_route_enabled: bool, login_template: string|null}
+     * } $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $builder->setParameter('atrium.path_prefix', $config['path_prefix']);
         $builder->setParameter('atrium.brand', $config['brand']);
+        $builder->setParameter('atrium.security.require_authentication', $config['security']['require_authentication']);
+        $builder->setParameter('atrium.security.login_route_enabled', $config['security']['login_route_enabled']);
+        $builder->setParameter('atrium.security.login_template', $config['security']['login_template']);
 
         $builder->registerForAutoconfiguration(AdminResource::class)
             ->addTag('atrium.resource')
