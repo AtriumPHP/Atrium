@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Atrium\Command\ListPluginsCommand;
 use Atrium\Controller\AdminController;
 use Atrium\Security\CurrentUser;
+use Atrium\Security\PanelAccessGuard;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\Notification\Notifier;
@@ -59,6 +60,13 @@ return static function (ContainerConfigurator $container): void {
     $services->set(CurrentUser::class)
         ->args([service('security.helper')->ignoreOnInvalid()])
         ->public();
+
+    $services->set(PanelAccessGuard::class)
+        ->args([
+            service('security.helper')->nullOnInvalid(),
+            param('atrium.security.require_authentication'),
+        ])
+        ->tag('kernel.event_subscriber');
 
     $services->set(AdminController::class)
         ->args([
