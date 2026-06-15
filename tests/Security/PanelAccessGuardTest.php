@@ -29,8 +29,8 @@ final class PanelAccessGuardTest extends TestCase
 
     public function testInertWhenSecurityAbsent(): void
     {
-        (new PanelAccessGuard(null, true))->__invoke($this->event('atrium_dashboard'));
         $this->expectNotToPerformAssertions();
+        (new PanelAccessGuard(null, true))->__invoke($this->event('atrium_dashboard'));
     }
 
     public function testInertWhenRequirementDisabled(): void
@@ -38,8 +38,8 @@ final class PanelAccessGuardTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(null);
 
-        (new PanelAccessGuard($security, false))->__invoke($this->event('atrium_dashboard'));
         $this->expectNotToPerformAssertions();
+        (new PanelAccessGuard($security, false))->__invoke($this->event('atrium_dashboard'));
     }
 
     public function testIgnoresNonAtriumRoutes(): void
@@ -47,8 +47,8 @@ final class PanelAccessGuardTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(null);
 
-        (new PanelAccessGuard($security, true))->__invoke($this->event('app_home'));
         $this->expectNotToPerformAssertions();
+        (new PanelAccessGuard($security, true))->__invoke($this->event('app_home'));
     }
 
     public function testAllowsLoginRouteWhileAnonymous(): void
@@ -56,8 +56,8 @@ final class PanelAccessGuardTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(null);
 
-        (new PanelAccessGuard($security, true))->__invoke($this->event('atrium_login'));
         $this->expectNotToPerformAssertions();
+        (new PanelAccessGuard($security, true))->__invoke($this->event('atrium_login'));
     }
 
     public function testAllowsAuthenticatedUser(): void
@@ -65,8 +65,8 @@ final class PanelAccessGuardTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(new InMemoryUser('a', null));
 
-        (new PanelAccessGuard($security, true))->__invoke($this->event('atrium_dashboard'));
         $this->expectNotToPerformAssertions();
+        (new PanelAccessGuard($security, true))->__invoke($this->event('atrium_dashboard'));
     }
 
     public function testDeniesAnonymousOnPanelRoute(): void
