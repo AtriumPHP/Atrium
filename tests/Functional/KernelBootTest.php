@@ -73,7 +73,7 @@ final class KernelBootTest extends KernelTestCase
         $twig = self::getContainer()->get('twig');
 
         $html = $twig->render('@Atrium/admin/layout.html.twig', [
-            'panel' => ['brand' => 'Atrium', 'pathPrefix' => '/admin', 'dashboards' => [], 'pages' => [], 'resources' => []],
+            'panel' => ['brand' => 'Atrium', 'pathPrefix' => '/admin', 'dashboards' => [], 'pages' => [], 'resources' => [], 'user' => ['authenticated' => false, 'name' => null, 'avatar' => null, 'logoutUrl' => '/admin/logout']],
         ]);
 
         self::assertStringContainsString('<title>Atrium</title>', $html);

@@ -80,6 +80,7 @@ return static function (ContainerConfigurator $container): void {
             param('atrium.path_prefix'),
             service(ParentRelationResolver::class),
             service('property_accessor'),
+            service(CurrentUser::class),
             service(DataProviderInterface::class)->ignoreOnInvalid(),
         ])
         ->tag('controller.service_arguments');

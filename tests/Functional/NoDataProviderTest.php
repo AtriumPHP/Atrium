@@ -9,6 +9,7 @@ use Atrium\Dashboard\DashboardRegistry;
 use Atrium\Page\PanelPageRegistry;
 use Atrium\Relation\ParentRelationResolver;
 use Atrium\Resource\ResourceRegistry;
+use Atrium\Security\CurrentUser;
 use Atrium\Tests\Fixtures\Resource\ProjectResource;
 use Atrium\Tests\Fixtures\Resource\TaskResource;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -47,6 +48,7 @@ final class NoDataProviderTest extends KernelTestCase
             '/admin',
             new ParentRelationResolver($resources),
             PropertyAccess::createPropertyAccessor(),
+            new CurrentUser(null),
             null, // no data provider
         );
     }
