@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use Atrium\Command\ListPluginsCommand;
 use Atrium\Controller\AdminController;
+use Atrium\Controller\LoginController;
+use Atrium\Controller\LogoutController;
+use Atrium\Security\CurrentUser;
+use Atrium\Security\PanelAccessGuard;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\Notification\Notifier;
@@ -55,6 +59,17 @@ return static function (ContainerConfigurator $container): void {
         ->args([service(PluginRegistry::class)])
         ->tag('console.command');
 
+    $services->set(CurrentUser::class)
+        ->args([service('security.helper')->ignoreOnInvalid()])
+        ->public();
+
+    $services->set(PanelAccessGuard::class)
+        ->args([
+            service('security.helper')->nullOnInvalid(),
+            param('atrium.security.require_authentication'),
+        ])
+        ->tag('kernel.event_subscriber');
+
     $services->set(AdminController::class)
         ->args([
             service('twig'),
@@ -65,8 +80,22 @@ return static function (ContainerConfigurator $container): void {
             param('atrium.path_prefix'),
             service(ParentRelationResolver::class),
             service('property_accessor'),
+            service(CurrentUser::class),
             service(DataProviderInterface::class)->ignoreOnInvalid(),
         ])
+        ->tag('controller.service_arguments');
+
+    $services->set(LoginController::class)
+        ->args([
+            service('twig'),
+            param('atrium.brand'),
+            param('atrium.security.login_route_enabled'),
+            param('atrium.security.login_template'),
+            service('security.authentication_utils')->ignoreOnInvalid(),
+        ])
+        ->tag('controller.service_arguments');
+
+    $services->set(LogoutController::class)
         ->tag('controller.service_arguments');
 
     $services->set(Notifier::class)

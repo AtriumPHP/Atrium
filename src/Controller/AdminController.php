@@ -17,6 +17,7 @@ use Atrium\Relation\ParentRelationResolver;
 use Atrium\Relation\ResolvedParentRelation;
 use Atrium\Resource\AdminResource;
 use Atrium\Resource\ResourceRegistry;
+use Atrium\Security\CurrentUser;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -44,6 +45,7 @@ final readonly class AdminController
         private string $pathPrefix,
         private ParentRelationResolver $parentResolver,
         private PropertyAccessorInterface $accessor,
+        private CurrentUser $currentUser,
         private ?DataProviderInterface $dataProvider = null,
     ) {
     }
@@ -568,7 +570,7 @@ final readonly class AdminController
     }
 
     /**
-     * @return array{brand: string, pathPrefix: string, dashboards: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, pages: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, resources: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>}
+     * @return array{brand: string, pathPrefix: string, dashboards: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, pages: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, resources: list<array{slug: string, label: string, group: string|null, icon: string|null, url: string, active: bool, badge: string|null, badgeColor: string, sort: int}>, user: array{authenticated: bool, name: string|null, avatar: string|null, logoutUrl: string}}
      */
     private function panel(?string $activeSlug = null): array
     {
@@ -616,6 +618,12 @@ final readonly class AdminController
             'dashboards' => $dashboards,
             'pages' => $pages,
             'resources' => $resources,
+            'user' => [
+                'authenticated' => $this->currentUser->isAuthenticated(),
+                'name' => $this->currentUser->getDisplayName(),
+                'avatar' => $this->currentUser->getAvatarUrl(),
+                'logoutUrl' => rtrim($this->pathPrefix, '/').'/logout',
+            ],
         ];
     }
 

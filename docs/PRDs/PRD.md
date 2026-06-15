@@ -438,6 +438,16 @@ Implement `AUT-01..02` and the per-resource/action/field gates (`FRM-07`,
 `ACT-05`, `PNL-05`).
 *Acceptance:* an unauthorized user cannot see/trigger gated resources or actions.
 
+**`PNL-05` is delivered:** a themed login page (`atrium_login`), logout route
+(`atrium_logout`), user menu + logout in the panel shell, a secure-by-default
+`PanelAccessGuard`, the public `Atrium\Security\AtriumUser` contract, and
+the `atrium.security.*` config keys (`require_authentication`,
+`login_route_enabled`, `login_template`). **`AUT-01/02` authorization hooks**
+(`canViewAny`, `canCreate`, `canEdit`, `canDelete`, `canView`, `canAccess`,
+`shouldRegisterNavigation`) are enforced at the page boundary, form save, and
+table-action level, and documented in
+[`docs/integration-guide/security/authorization.md`](../integration-guide/security/authorization.md).
+
 ### Phase 5 — Infolists & Widgets
 Implement `INF-*` and `WGT-*`. Read-only record view; dashboard with at least one
 stat card and one chart widget.

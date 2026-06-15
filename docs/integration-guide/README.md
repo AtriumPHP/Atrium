@@ -27,6 +27,7 @@ The guide is split by module (these mirror the planned package split):
 | [`notifications/`](notifications/overview.md) | [Notifications overview](notifications/overview.md) — live toasts, flash bridge, in-toast actions, statuses |
 | [`data/`](data/providers.md) | [`DataProviderInterface`, `DataWriterInterface`, `DataQuery`](data/providers.md), [query scoping](data/query-scoping.md) |
 | [`plugins/`](plugins/overview.md) | [Overview](plugins/overview.md) (a plugin is a Symfony bundle; `PluginInterface`, `atrium:plugins`), [panel pages](plugins/panel-pages.md), [custom field types](plugins/custom-field-types.md), [custom entry types](plugins/custom-entry-types.md) |
+| [`security/`](security/authentication.md) | [Authentication](security/authentication.md) — Symfony firewall, login page, `AtriumUser`, `atrium.security` config; [Authorization](security/authorization.md) — `AdminResource` authorization hooks (`canViewAny`, `canCreate`, `canEdit`, `canDelete`, `canView`, `canAccess`, `shouldRegisterNavigation`) |
 
 ## Page format (canonical template)
 

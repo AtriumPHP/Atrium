@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Atrium\Controller\AdminController;
+use Atrium\Controller\LoginController;
+use Atrium\Controller\LogoutController;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 /*
@@ -20,6 +22,17 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
  */
 return static function (RoutingConfigurator $routes): void {
     $prefix = '%atrium.path_prefix%';
+
+    // Authentication entry point (PNL-05). Declared before the parametric
+    // resource/page routes so `/admin/login` and `/admin/logout` win over the
+    // `{slug}` catch-all. `atrium_login` is form_login's login_path + check_path;
+    // `atrium_logout` is intercepted by the host firewall's logout listener.
+    $routes->add('atrium_login', $prefix.'/login')
+        ->controller([LoginController::class, '__invoke'])
+        ->methods(['GET', 'POST']);
+
+    $routes->add('atrium_logout', $prefix.'/logout')
+        ->controller([LogoutController::class, '__invoke']);
 
     $routes->add('atrium_dashboard', $prefix)
         ->controller([AdminController::class, 'dashboard']);
