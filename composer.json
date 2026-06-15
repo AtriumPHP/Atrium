@@ -43,6 +43,7 @@
     "suggest": {
         "doctrine/orm": "Default DataProvider adapter (DoctrineDataProvider) for reading/writing entities.",
         "symfony/asset-mapper": "Serves the panel's precompiled stylesheet and JavaScript with no build step.",
+        "symfony/security-bundle": "Enables panel authentication (themed login, user menu, secure-by-default guard).",
         "symfony/ux-live-component": "Required for the reactive table, form and widget components.",
         "symfony/ux-twig-component": "Required for the framework's Twig components."
     },

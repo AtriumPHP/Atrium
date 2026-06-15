@@ -9,9 +9,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class DisplayNameUser implements UserInterface, AtriumUser
 {
-    /**
-     * @param non-empty-string $displayName
-     */
     public function __construct(
         private readonly string $displayName,
         private readonly ?string $avatarUrl = null,
@@ -37,9 +34,8 @@ final class DisplayNameUser implements UserInterface, AtriumUser
     {
     }
 
-    /** @return non-empty-string */
     public function getUserIdentifier(): string
     {
-        return $this->displayName;
+        return 'alice@example.com';
     }
 }
