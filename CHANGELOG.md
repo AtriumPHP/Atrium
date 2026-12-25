@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
+### Fixed
+
+- Symfony Flex now enables the notifications controller in
+  `assets/controllers.json` on install. Without the `symfony-ux` keyword it
+  removed a manually added entry on every Composer run.
+
 ## [0.3.0] - 2026-12-25
 
 This release adds **panel authentication** (`PNL-05`), the **plugin system**

@@ -212,8 +212,8 @@ The host component delivers the toast on the live channel — no extra code need
 
 ## Zero consumer JavaScript
 
-The bundle ships one Stimulus controller that drives the notification host. It is
-auto-discovered by Symfony StimulusBundle; consumers add a single line to their
+The bundle ships one Stimulus controller that drives the notification host.
+Symfony Flex enables it on install. Without Flex, add it to
 `assets/controllers.json`:
 
 ```json
@@ -226,8 +226,7 @@ auto-discovered by Symfony StimulusBundle; consumers add a single line to their
 }
 ```
 
-A Symfony Flex recipe will automate this in a future release. No custom
-JavaScript needs to be written.
+No custom JavaScript needs to be written.
 
 ---
 
