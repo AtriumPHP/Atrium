@@ -154,10 +154,22 @@ final class FormHooksTest extends KernelTestCase
     {
         HookedTagResource::$takeOver = true;
 
-        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag', 'entityId' => '3', 'presetValues' => ['slug' => 'the-parent']]);
+        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag', 'entityId' => '3', 'presetValues' => ['slug' => 'tag-03']]);
         $component->set('formData', ['name' => 'Name', 'slug' => 'another-parent'])->call('save');
 
-        self::assertSame(['name' => 'Name', 'slug' => 'the-parent'], HookedTagResource::$takenOver);
+        self::assertSame(['name' => 'Name', 'slug' => 'tag-03'], HookedTagResource::$takenOver);
+    }
+
+    public function testARecordMovedToAnotherParentIsNotPulledBack(): void
+    {
+        // The form was opened when the record still belonged to another parent.
+        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag', 'entityId' => '3', 'presetValues' => ['slug' => 'previous-parent']]);
+        $component->set('formData', ['name' => 'Name', 'slug' => 'tag-03'])->call('save');
+
+        $form = $component->component();
+        self::assertInstanceOf(Form::class, $form);
+        self::assertFalse($form->saved);
+        self::assertSame([], HookedTagResource::$updated);
     }
 
     public function testARefusedCreateStaysACreate(): void

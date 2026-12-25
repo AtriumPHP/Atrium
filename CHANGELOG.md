@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-25
+
+### Fixed
+
+- Saving an edit form opened from a parent record is refused if the record has
+  moved to another parent in the meantime, instead of pulling it back.
+
 ## [0.4.2] - 2026-12-25
 
 ### Fixed

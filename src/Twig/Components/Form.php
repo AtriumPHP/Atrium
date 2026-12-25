@@ -266,6 +266,20 @@ class Form
     }
 
     /**
+     * On edit a preset says which parent the record belonged to when the form was
+     * opened. If it has moved since, saving must not pull it back.
+     */
+    private function assertStillMatchesPresets(object $entity): void
+    {
+        foreach ($this->presetValues as $name => $value) {
+            if (null !== $value && $this->accessor->isReadable($entity, $name)
+                && RecordIdentifier::read($entity, $name, $this->accessor) !== (string) $value) {
+                throw new OperationRefused('This record has been moved since you opened it.');
+            }
+        }
+    }
+
+    /**
      * Write validated data to a new or existing record.
      *
      * @param array<string, mixed> $data the fields that are persisted, by name
@@ -279,6 +293,10 @@ class Form
         // leaving a half-saved record. The resource's handle* hooks own the
         // actual write, so an app can persist through its own service.
         $this->writer->transactional(function () use ($resource, $entity, $data, $operation, $isCreate): void {
+            if (!$isCreate) {
+                $this->assertStillMatchesPresets($entity);
+            }
+
             // Presets win over submitted values here too: they carry a parent's key.
             if (!$isCreate && $resource->handleFormUpdate($entity, array_replace($data, $this->presetValues))) {
                 return;
