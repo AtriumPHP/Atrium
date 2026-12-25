@@ -6,6 +6,7 @@ namespace Atrium\Tests\Fixtures\Resource;
 
 use Atrium\Action\Action;
 use Atrium\DataProvider\DataWriterInterface;
+use Atrium\Exception\OperationRefused;
 use Atrium\Form\Field\TextField;
 use Atrium\Form\Schema;
 use Atrium\Resource\AdminResource;
@@ -58,8 +59,18 @@ final class HookedTagResource extends AdminResource
 
     public static bool $bulkRan = false;
 
+    /** @var array<string, mixed>|null data given to handleFormUpdate(), when it takes over */
+    public static ?array $takenOver = null;
+
+    public static bool $takeOver = false;
+
+    public static ?OperationRefused $refusal = null;
+
     public static function reset(): void
     {
+        self::$takenOver = null;
+        self::$takeOver = false;
+        self::$refusal = null;
         self::$allowCreate = true;
         self::$allowEdit = true;
         self::$allowDelete = true;
@@ -140,6 +151,18 @@ final class HookedTagResource extends AdminResource
         }
 
         return $data;
+    }
+
+    public function handleFormUpdate(object $record, array $data): bool
+    {
+        if (null !== self::$refusal) {
+            throw self::$refusal;
+        }
+        if (self::$takeOver) {
+            self::$takenOver = $data;
+        }
+
+        return self::$takeOver;
     }
 
     public function afterValidate(array $data, string $operation): void

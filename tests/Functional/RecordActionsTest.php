@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atrium\Tests\Functional;
 
 use Atrium\DataProvider\ArrayDataWriter;
+use Atrium\Tests\Fixtures\Page\ViewTagPage;
 use Atrium\Tests\Fixtures\Resource\ViewTagResource;
 use Atrium\Twig\Components\RecordActions;
 use Atrium\Twig\Components\RecordView;
@@ -26,6 +27,8 @@ final class RecordActionsTest extends KernelTestCase
         parent::tearDown();
         restore_exception_handler();
         ViewTagResource::reset();
+        ViewTagPage::$recordVersion = 'v1';
+        ViewTagPage::$approvals = 0;
     }
 
     public function testRendersTheEditLinkAndDeleteServerButton(): void
@@ -65,6 +68,35 @@ final class RecordActionsTest extends KernelTestCase
         ViewTagResource::$allowView = false;
 
         self::assertStringNotContainsString('Tag 03', $view->call('refresh')->render()->toString());
+    }
+
+    public function testAVersionedActionRunsWhenTheRecordIsAsShown(): void
+    {
+        $this->actions()->call('requestAction', ['name' => 'approve'])->call('confirmAction');
+
+        self::assertSame(1, ViewTagPage::$approvals);
+    }
+
+    public function testAVersionedActionIsRefusedWhenTheRecordChangedSinceItWasShown(): void
+    {
+        $component = $this->actions();
+        $component->call('requestAction', ['name' => 'approve']);
+        ViewTagPage::$recordVersion = 'v2';
+
+        $html = $component->call('confirmAction')->render()->toString();
+
+        self::assertSame(0, ViewTagPage::$approvals);
+        self::assertStringContainsString('This record has changed', $html);
+        self::assertStringContainsString(RecordView::RECORD_CHANGED, $html);
+
+        // Now the user has seen the new details, so a second try goes through.
+        $component->call('requestAction', ['name' => 'approve'])->call('confirmAction');
+        self::assertSame(1, ViewTagPage::$approvals);
+    }
+
+    public function testARefusalIsShownInsteadOfFailing(): void
+    {
+        self::assertStringContainsString('Not today', $this->actions()->call('requestAction', ['name' => 'refuse'])->render()->toString());
     }
 
     public function testDeleteAsksForConfirmationThenDeletes(): void

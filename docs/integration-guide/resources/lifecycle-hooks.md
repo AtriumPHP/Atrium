@@ -67,6 +67,26 @@ public function handleRecordCreation(object $record, DataWriterInterface $writer
 }
 ```
 
+Entities without public setters cannot take the field values at all. Override
+`handleFormUpdate()` to receive the validated data instead of a filled-in record,
+and return `true` to say you stored it:
+
+```php
+public function handleFormUpdate(object $record, array $data): bool
+{
+    try {
+        $this->commandBus->dispatch(new RenameCompany($record->id, $data['name']));
+    } catch (NameTaken) {
+        throw new OperationRefused('This name is taken.', field: 'name');
+    }
+
+    return true; // skips beforeSave(), handleRecordUpdate() and afterSave()
+}
+```
+
+`Atrium\Exception\OperationRefused` rolls the save back and shows the message next
+to `field`, or as an error toast without one.
+
 ## Example
 
 ```php
@@ -121,6 +141,7 @@ final class ArticleResource extends AdminResource
 | `beforeSave(object $record, string $operation): void` | Runs after fields are applied, before persistence (inside the transaction). Set non-field properties here. |
 | `handleRecordCreation(object $record, DataWriterInterface $writer): void` | Persist a new record. Defaults to `$writer->create()`; override to persist your own way. |
 | `handleRecordUpdate(object $record, DataWriterInterface $writer): void` | Persist an updated record. Defaults to `$writer->update()`; override to persist your own way. |
+| `handleFormUpdate(object $record, array $data): bool` | Take over saving the edit form; return `true` when you stored the data. Defaults to `false`. |
 | `afterSave(object $record, string $operation): void` | Runs after the entity is persisted (still inside the transaction). |
 | `beforeDelete(object $record): void` | Runs before a record is deleted (built-in delete actions). |
 | `afterDelete(object $record): void` | Runs after a record is deleted. |

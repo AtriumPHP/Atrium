@@ -55,6 +55,9 @@ class Action implements ActionContract
 
     protected ?string $ability = null;
 
+    /** @var \Closure(object): string|null */
+    protected ?\Closure $version = null;
+
     protected ?string $successNotificationTitle = null;
 
     protected ?string $successNotificationBody = null;
@@ -186,6 +189,41 @@ class Action implements ActionContract
         }
 
         return $this;
+    }
+
+    /**
+     * Refuse to run when the record is no longer the one the user was looking at.
+     *
+     * The closure returns a version of whatever the user judges before acting (a
+     * hash of the reviewed fields, a revision number). The View screen remembers
+     * it when it renders; if it differs when the action runs, nothing happens and
+     * the user is asked to check the refreshed record. Pair it with a Doctrine
+     * version column to also cover a write in the same instant.
+     *
+     * Supported on the View screen, where the record is shown in full. Elsewhere
+     * running a versioned action throws.
+     *
+     * @param \Closure(object): string $version
+     */
+    public function versionedBy(\Closure $version): static
+    {
+        $this->version = $version;
+
+        return $this;
+    }
+
+    public function isVersioned(): bool
+    {
+        return null !== $this->version;
+    }
+
+    /**
+     * The version of the record this action would act on, or null when it is not
+     * {@see versionedBy()} anything.
+     */
+    public function getVersion(object $record): ?string
+    {
+        return null === $this->version ? null : ($this->version)($record);
     }
 
     /**

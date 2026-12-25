@@ -13,6 +13,7 @@ use Atrium\DataProvider\Condition;
 use Atrium\DataProvider\DataQuery;
 use Atrium\DataProvider\DataWriterInterface;
 use Atrium\DataProvider\RecordIdentifier;
+use Atrium\Exception\OperationRefused;
 use Atrium\Resource\AdminResource;
 use Atrium\Table\Column;
 use Atrium\Table\Filter\Filter;
@@ -335,21 +336,29 @@ abstract class AbstractRecordTable
             return null;
         }
 
+        self::assertUnversioned($action);
+
         $deletes = 'delete' === $action->getAbility();
         $name = $action->getName();
         // Run the action atomically: the lifecycle hooks and the handler commit
         // together or not at all.
-        $this->writer->transactional(function () use ($handler, $record, $deletes, $name): void {
-            $this->resource()->beforeAction($name, $record);
-            if ($deletes) {
-                $this->resource()->beforeDelete($record);
-            }
-            $handler($record, $this->writer);
-            if ($deletes) {
-                $this->resource()->afterDelete($record);
-            }
-            $this->resource()->afterAction($name, $record);
-        });
+        try {
+            $this->writer->transactional(function () use ($handler, $record, $deletes, $name): void {
+                $this->resource()->beforeAction($name, $record);
+                if ($deletes) {
+                    $this->resource()->beforeDelete($record);
+                }
+                $handler($record, $this->writer);
+                if ($deletes) {
+                    $this->resource()->afterDelete($record);
+                }
+                $this->resource()->afterAction($name, $record);
+            });
+        } catch (OperationRefused $refused) {
+            $this->notifyDanger($refused->getMessage());
+
+            return null;
+        }
 
         $this->notifyActionSuccess($action);
 
@@ -358,6 +367,17 @@ abstract class AbstractRecordTable
         $this->refreshRecords();
 
         return null;
+    }
+
+    /**
+     * A table row shows only some columns and keeps no version, so the promise of
+     * {@see Action::versionedBy()} cannot be kept here.
+     */
+    private static function assertUnversioned(Action $action): void
+    {
+        if ($action->isVersioned()) {
+            throw new \LogicException(\sprintf('Action "%s" uses versionedBy(), which is only supported in the header of the View screen.', $action->getName()));
+        }
     }
 
     /**
@@ -449,21 +469,27 @@ abstract class AbstractRecordTable
         $name = $action->getName();
         // The whole bulk operation is atomic: lifecycle hooks and the handler
         // commit together or roll back together.
-        $this->writer->transactional(function () use ($handler, $records, $deletes, $name): void {
-            $this->resource()->beforeBulkAction($name, $records);
-            if ($deletes) {
-                foreach ($records as $record) {
-                    $this->resource()->beforeDelete($record);
+        try {
+            $this->writer->transactional(function () use ($handler, $records, $deletes, $name): void {
+                $this->resource()->beforeBulkAction($name, $records);
+                if ($deletes) {
+                    foreach ($records as $record) {
+                        $this->resource()->beforeDelete($record);
+                    }
                 }
-            }
-            $handler($records, $this->writer);
-            if ($deletes) {
-                foreach ($records as $record) {
-                    $this->resource()->afterDelete($record);
+                $handler($records, $this->writer);
+                if ($deletes) {
+                    foreach ($records as $record) {
+                        $this->resource()->afterDelete($record);
+                    }
                 }
-            }
-            $this->resource()->afterBulkAction($name, $records);
-        });
+                $this->resource()->afterBulkAction($name, $records);
+            });
+        } catch (OperationRefused $refused) {
+            $this->notifyDanger($refused->getMessage());
+
+            return;
+        }
 
         $this->notifyActionSuccess($action);
 

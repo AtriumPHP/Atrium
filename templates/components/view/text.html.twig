@@ -31,7 +31,7 @@
                         {% for item in v.items %}<li>{% if v.isHtml %}{{ item|raw }}{% else %}{{ item }}{% endif %}</li>{% endfor %}
                     </ul>
                 {% else %}
-                    <span class="{{ v.isBadge ? v.colorClass : (v.typographyClass ~ ' ' ~ v.colorClass) }}">
+                    <span class="{{ v.isBadge ? v.colorClass : (v.typographyClass ~ (v.url ? '' : ' ' ~ v.colorClass)) }}">
                         {%- if v.icon and v.iconPosition == 'before' %}{{ atrium_icon(v.icon, { class: 'inline h-4 w-4' }) }} {% endif -%}
                         {% if v.isHtml %}{{ v.value|raw }}{% else %}{{ v.value }}{% endif %}
                         {%- if v.icon and v.iconPosition == 'after' %} {{ atrium_icon(v.icon, { class: 'inline h-4 w-4' }) }}{% endif -%}

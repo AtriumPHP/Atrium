@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Atrium\Tests\Functional;
 
 use Atrium\DataProvider\ArrayDataWriter;
+use Atrium\Exception\OperationRefused;
 use Atrium\Tests\Fixtures\Entity\Tag;
 use Atrium\Tests\Fixtures\Resource\HookedTagResource;
+use Atrium\Twig\Components\Form;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -92,7 +94,7 @@ final class FormHooksTest extends KernelTestCase
 
         // mutateFormDataBeforeFill now runs on create, so it can seed defaults.
         $instance = $component->component();
-        self::assertInstanceOf(\Atrium\Twig\Components\Form::class, $instance);
+        self::assertInstanceOf(Form::class, $instance);
         self::assertSame('Seeded', $instance->formData['name'] ?? null);
     }
 
@@ -133,8 +135,53 @@ final class FormHooksTest extends KernelTestCase
 
         // The record's data must not be hydrated into the form.
         $instance = $component->component();
-        self::assertInstanceOf(\Atrium\Twig\Components\Form::class, $instance);
+        self::assertInstanceOf(Form::class, $instance);
         self::assertSame([], $instance->formData);
+    }
+
+    public function testAResourceCanSaveTheEditFormItself(): void
+    {
+        HookedTagResource::$takeOver = true;
+
+        $this->saveTagThree(['name' => 'By command', 'slug' => 'by-command']);
+
+        self::assertSame(['name' => 'By command', 'slug' => 'by-command'], HookedTagResource::$takenOver);
+        self::assertSame([], HookedTagResource::$beforeSaved);
+        self::assertSame([], HookedTagResource::$updated);
+    }
+
+    public function testARefusalNamingAFieldBecomesItsError(): void
+    {
+        HookedTagResource::$refusal = new OperationRefused('Already taken', 'slug');
+
+        $form = $this->saveTagThree(['name' => 'Name', 'slug' => 'taken']);
+
+        self::assertSame(['slug' => 'Already taken'], $form->errors);
+        self::assertFalse($form->saved);
+        self::assertSame([], HookedTagResource::$updated);
+    }
+
+    public function testARefusalWithoutAFieldLeavesTheFormUnsaved(): void
+    {
+        HookedTagResource::$refusal = new OperationRefused('Changed by someone else');
+
+        $form = $this->saveTagThree(['name' => 'Name', 'slug' => 'slug']);
+
+        self::assertSame([], $form->errors);
+        self::assertFalse($form->saved);
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    private function saveTagThree(array $data): Form
+    {
+        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag', 'entityId' => '3']);
+        $component->set('formData', $data)->call('save');
+        $form = $component->component();
+        self::assertInstanceOf(Form::class, $form);
+
+        return $form;
     }
 
     private function writer(): ArrayDataWriter

@@ -43,6 +43,7 @@ trait ResolvesColor
             $name = $color ?? '';
         }
 
-        return self::COLOR_SCALES[$name] ?? null;
+        // The scale names that table columns take work here as well.
+        return self::COLOR_SCALES[$name] ?? (\in_array($name, self::COLOR_SCALES, true) ? $name : null);
     }
 }

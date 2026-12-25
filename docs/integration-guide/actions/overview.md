@@ -95,6 +95,39 @@ Action::make('archive')->authorize('edit')->action(/* ... */);
 Visibility (`visible()`) and authorization compose: a row-bound `visible()` closure
 decides per record, while `authorize()` enforces permission.
 
+## Refusing with a message
+
+Throw `Atrium\Exception\OperationRefused` from a handler when the action cannot be
+done for a reason the user can act on. The transaction rolls back and the message
+appears as an error toast. Any other exception still fails the request.
+
+```php
+->action(function (Order $order): void {
+    if ($order->isShipped()) {
+        throw new OperationRefused('This order has already been shipped.');
+    }
+    // ...
+})
+```
+
+## Acting on what the user saw — `versionedBy()`
+
+An approval is only worth something if the record has not changed since the user
+read it. `versionedBy()` ties a View-screen action to the version that was shown:
+
+```php
+Action::make('approve')
+    ->versionedBy(fn (Company $company): string => hash('xxh128', $company->legalName.'|'.$company->taxId))
+    ->action(/* ... */);
+```
+
+If the version differs when the action runs, nothing happens: the screen refreshes
+and asks the user to check the record again. Give the entity a Doctrine
+`#[ORM\Version]` column as well, to cover two writes in the same instant.
+
+It works in the header of the [View screen](../pages/view.md), which shows the
+record in full. Running such an action from a table or the edit form throws.
+
 ## Grouping — `ActionGroup`
 
 Collapse several actions into a single dropdown with `ActionGroup`:

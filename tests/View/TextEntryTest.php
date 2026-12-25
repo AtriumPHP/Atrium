@@ -45,6 +45,14 @@ final class TextEntryTest extends TestCase
         self::assertSame('Inactive', $view['value']);
     }
 
+    public function testColorAcceptsTheNamesTableColumnsUse(): void
+    {
+        $view = TextEntry::make('active')->badge()->color('red')->toView(new Tag(active: true));
+
+        self::assertIsString($view['colorClass']);
+        self::assertStringContainsString('red', $view['colorClass']);
+    }
+
     public function testPlaceholderWhenStateIsEmpty(): void
     {
         $view = TextEntry::make('kind')->placeholder('not set')->toView(new Tag(kind: null));

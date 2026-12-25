@@ -39,7 +39,7 @@
             block for `position: fixed`, which would trap a header action's
             confirmation modal inside the header's box instead of the viewport.
         #}
-        <header class="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-4 border-b border-gray-200/80 bg-gray-50 px-5 py-2.5 sm:px-8 dark:border-gray-800/80 dark:bg-gray-950">
+        <header class="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap border-b border-gray-200/80 bg-gray-50 px-5 py-2.5 sm:px-8 dark:border-gray-800/80 dark:bg-gray-950">
             {# Small screens: the sidebar is hidden, so the menu opens from the header.
                A native <details>, so it needs no JavaScript. #}
             <details class="group shrink-0 md:hidden" data-atrium-mobile-menu>
@@ -58,7 +58,10 @@
                 <h1 class="truncate text-lg font-semibold tracking-tight">{% block heading %}{% endblock %}</h1>
                 {% block subheading %}{% endblock %}
             </div>
-            <div class="flex items-center gap-3">{% block header_actions %}{% endblock %}</div>
+            {% set headerActions %}{% block header_actions %}{% endblock %}{% endset %}
+            {% if headerActions|trim is not empty %}
+                <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">{{ headerActions }}</div>
+            {% endif %}
         </header>
         <main class="flex-1 p-5 sm:p-8">
             <div class="mx-auto max-w-screen-2xl">

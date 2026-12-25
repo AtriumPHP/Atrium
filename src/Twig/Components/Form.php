@@ -10,6 +10,7 @@ use Atrium\Action\Concern\InteractsWithActions;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\DataProvider\DataWriterInterface;
 use Atrium\DataProvider\RecordIdentifier;
+use Atrium\Exception\OperationRefused;
 use Atrium\Form\Field\Field;
 use Atrium\Form\Field\RepeatableField;
 use Atrium\Form\Field\SelectField;
@@ -216,41 +217,26 @@ class Form
         // Let the resource reshape the submitted data before it is written.
         $normalized = $resource->mutateFormDataBeforeSave($normalized, $operation);
 
+        $data = [];
         foreach ($this->getFields() as $field) {
             if ($field->isDisabled() || !$field->isDehydrated() || !$field->isVisible($get, $operation)) {
                 continue; // disabled / dehydrated(false) / hidden fields are not persisted
             }
-            if ($this->accessor->isWritable($entity, $field->getName())) {
-                $this->accessor->setValue($entity, $field->getName(), $normalized[$field->getName()] ?? null);
-            }
+            $data[$field->getName()] = $normalized[$field->getName()] ?? null;
         }
 
-        // Force-apply preset values last (after the form fields), so a host-supplied
-        // value such as a relation's parent FK cannot be overridden by the form and
-        // is set before the create — linking the child in the same transaction.
-        foreach ($this->presetValues as $name => $value) {
-            if ($this->accessor->isWritable($entity, $name)) {
-                $this->accessor->setValue($entity, $name, $value);
-            }
-        }
-
-        // Persist atomically: beforeSave → handle* → afterSave run in one
-        // transaction, so a failing afterSave rolls the write back rather than
-        // leaving a half-saved record. The resource's handle* hooks own the
-        // actual write, so an app can persist through its own service.
-        $isCreate = null === $this->entityId;
-        $this->writer->transactional(function () use ($resource, $entity, $operation, $isCreate): void {
-            $resource->beforeSave($entity, $operation);
-
-            if ($isCreate) {
-                $resource->handleRecordCreation($entity, $this->writer);
-                $this->entityId = $this->readId($entity);
+        try {
+            $this->persist($resource, $entity, $data, $operation);
+        } catch (OperationRefused $refused) {
+            if (null !== $refused->field) {
+                $this->errors = [$refused->field => $refused->getMessage()];
+                $this->focusErrors($this->schema()->getComponents());
             } else {
-                $resource->handleRecordUpdate($entity, $this->writer);
+                $this->notifyDanger($refused->getMessage());
             }
 
-            $resource->afterSave($entity, $operation);
-        });
+            return null;
+        }
 
         $this->saved = true;
 
@@ -263,7 +249,7 @@ class Form
             return null;
         }
 
-        $message = \sprintf('%s saved', $this->getResourceLabel());
+        $message = \sprintf('%s saved', $resource->getSingularLabel());
 
         if (null !== $this->redirectAfterSave) {
             // Redirecting away: queue the toast on the flash channel so it surfaces
@@ -277,6 +263,51 @@ class Form
         $this->notify(Notification::make()->title($message)->success());
 
         return null;
+    }
+
+    /**
+     * Write validated data to a new or existing record.
+     *
+     * @param array<string, mixed> $data the fields that are persisted, by name
+     */
+    private function persist(AdminResource $resource, object $entity, array $data, string $operation): void
+    {
+        $isCreate = null === $this->entityId;
+
+        // Persist atomically: beforeSave → handle* → afterSave run in one
+        // transaction, so a failing afterSave rolls the write back rather than
+        // leaving a half-saved record. The resource's handle* hooks own the
+        // actual write, so an app can persist through its own service.
+        $this->writer->transactional(function () use ($resource, $entity, $data, $operation, $isCreate): void {
+            if (!$isCreate && $resource->handleFormUpdate($entity, $data)) {
+                return;
+            }
+
+            foreach ($data as $name => $value) {
+                if ($this->accessor->isWritable($entity, $name)) {
+                    $this->accessor->setValue($entity, $name, $value);
+                }
+            }
+            // Force-apply preset values last (after the form fields), so a host-supplied
+            // value such as a relation's parent FK cannot be overridden by the form and
+            // is set before the create — linking the child in the same transaction.
+            foreach ($this->presetValues as $name => $value) {
+                if ($this->accessor->isWritable($entity, $name)) {
+                    $this->accessor->setValue($entity, $name, $value);
+                }
+            }
+
+            $resource->beforeSave($entity, $operation);
+
+            if ($isCreate) {
+                $resource->handleRecordCreation($entity, $this->writer);
+                $this->entityId = $this->readId($entity);
+            } else {
+                $resource->handleRecordUpdate($entity, $this->writer);
+            }
+
+            $resource->afterSave($entity, $operation);
+        });
     }
 
     /**
@@ -394,21 +425,31 @@ class Form
             return null;
         }
 
+        if ($action->isVersioned()) {
+            throw new \LogicException(\sprintf('Action "%s" uses versionedBy(), which is only supported in the header of the View screen.', $action->getName()));
+        }
+
         $resource = $this->resourceObject();
         $deletes = 'delete' === $action->getAbility();
         $name = $action->getName();
         // Run atomically: the lifecycle hooks and the handler commit together.
-        $this->writer->transactional(function () use ($resource, $handler, $record, $deletes, $name): void {
-            $resource->beforeAction($name, $record);
-            if ($deletes) {
-                $resource->beforeDelete($record);
-            }
-            $handler($record, $this->writer);
-            if ($deletes) {
-                $resource->afterDelete($record);
-            }
-            $resource->afterAction($name, $record);
-        });
+        try {
+            $this->writer->transactional(function () use ($resource, $handler, $record, $deletes, $name): void {
+                $resource->beforeAction($name, $record);
+                if ($deletes) {
+                    $resource->beforeDelete($record);
+                }
+                $handler($record, $this->writer);
+                if ($deletes) {
+                    $resource->afterDelete($record);
+                }
+                $resource->afterAction($name, $record);
+            });
+        } catch (OperationRefused $refused) {
+            $this->notifyDanger($refused->getMessage());
+
+            return null;
+        }
 
         // Generic post-action redirect: if the record is gone (e.g. deleted),
         // there is nothing left to edit — return to the list. No per-action

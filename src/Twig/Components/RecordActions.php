@@ -9,6 +9,7 @@ use Atrium\Action\ActionContext;
 use Atrium\Action\Concern\InteractsWithActions;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\DataProvider\DataWriterInterface;
+use Atrium\Exception\OperationRefused;
 use Atrium\Notification\Notifier;
 use Atrium\Page\PageContext;
 use Atrium\Resource\AdminResource;
@@ -55,6 +56,15 @@ final class RecordActions
     #[LiveProp]
     public string $operation = 'view';
 
+    /**
+     * Versions of the record as it was rendered, by action name (see
+     * {@see Action::versionedBy()}). Not writable, so the browser cannot alter it.
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $versions = [];
+
     public function __construct(
         private readonly ResourceRegistry $registry,
         private readonly DataProviderInterface $dataProvider,
@@ -69,6 +79,29 @@ final class RecordActions
         $this->entityId = $entityId;
         $this->pathPrefix = $pathPrefix;
         $this->operation = $operation;
+        $this->rememberVersions();
+    }
+
+    /** Take note of what the user is now looking at. */
+    private function rememberVersions(): void
+    {
+        $record = $this->loadEntity();
+        $this->versions = [];
+        if (null === $record) {
+            return;
+        }
+
+        foreach ($this->headerActions() as $action) {
+            $version = $action->getVersion($record);
+            if (null !== $version) {
+                $this->versions[$action->getName()] = $version;
+            }
+        }
+    }
+
+    private function isStale(Action $action, object $record): bool
+    {
+        return $action->isVersioned() && $action->getVersion($record) !== ($this->versions[$action->getName()] ?? null);
     }
 
     public function hasHeaderActions(): bool
@@ -135,22 +168,36 @@ final class RecordActions
             return null;
         }
 
+        if ($this->isStale($action, $record)) {
+            $this->rememberVersions();
+            $this->emit(RecordView::RECORD_CHANGED);
+            $this->notifyDanger('This record has changed since you opened it', 'Check the updated details and try again.');
+
+            return null;
+        }
+
         $resource = $this->resourceObject();
         $deletes = 'delete' === $action->getAbility();
         $name = $action->getName();
         // Run atomically: the lifecycle hooks and the handler commit together —
         // the same contract the table and form action hosts honour.
-        $this->writer->transactional(function () use ($resource, $handler, $record, $deletes, $name): void {
-            $resource->beforeAction($name, $record);
-            if ($deletes) {
-                $resource->beforeDelete($record);
-            }
-            $handler($record, $this->writer);
-            if ($deletes) {
-                $resource->afterDelete($record);
-            }
-            $resource->afterAction($name, $record);
-        });
+        try {
+            $this->writer->transactional(function () use ($resource, $handler, $record, $deletes, $name): void {
+                $resource->beforeAction($name, $record);
+                if ($deletes) {
+                    $resource->beforeDelete($record);
+                }
+                $handler($record, $this->writer);
+                if ($deletes) {
+                    $resource->afterDelete($record);
+                }
+                $resource->afterAction($name, $record);
+            });
+        } catch (OperationRefused $refused) {
+            $this->notifyDanger($refused->getMessage());
+
+            return null;
+        }
 
         // The record is gone (e.g. deleted) — there is nothing left to view, so
         // return to the list; otherwise re-render the actions in place. Route the
@@ -161,6 +208,7 @@ final class RecordActions
             return new RedirectResponse($this->pageContext()->indexUrl());
         }
 
+        $this->rememberVersions();
         $this->emit(RecordView::RECORD_CHANGED);
         $this->notifyActionSuccess($action);
 

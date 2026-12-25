@@ -377,6 +377,22 @@ abstract class AdminResource
     }
 
     /**
+     * Take over saving the edit form: store `$data` yourself (through a command
+     * bus, a domain service) and return true. Atrium then leaves the record alone
+     * and skips {@see beforeSave()}, {@see handleRecordUpdate()} and
+     * {@see afterSave()}. Use it for entities without public setters.
+     *
+     * Runs inside the save transaction with the validated fields. Throw
+     * {@see \Atrium\Exception\OperationRefused} to show an error on the form.
+     *
+     * @param array<string, mixed> $data field name => value
+     */
+    public function handleFormUpdate(object $record, array $data): bool
+    {
+        return false;
+    }
+
+    /**
      * Run just before a record is deleted (via the built-in delete actions).
      */
     public function beforeDelete(object $record): void

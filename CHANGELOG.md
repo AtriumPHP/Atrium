@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- **`Atrium\Exception\OperationRefused`** — thrown from an action handler or a
+  save hook, it rolls back and shows its message as a field error or a toast.
+- **`Action::versionedBy()`** — a View-screen action that runs only if the record
+  is still the one the user was looking at.
+- **`AdminResource::handleFormUpdate()`** — save the edit form through your own
+  command or service, for entities without public setters.
+
+### Fixed
+
+- View entries accept the same colour names as table columns (`green`, `red`,
+  `amber`, `sky`) next to `success`, `danger` and so on.
+- A text entry with a `url()` looks like a link.
+- The toast after saving a form names one record ("Product saved"), not the
+  plural.
+- On small screens the header's buttons move below the title instead of covering it.
+
 ## [0.3.2] - 2026-12-25
 
 ### Fixed
