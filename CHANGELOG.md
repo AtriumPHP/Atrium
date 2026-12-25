@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-25
+
+### Fixed
+
+- The menu, the user's name and the sign-out link are reachable on small screens,
+  from a menu button in the header. The sidebar that held them is hidden there.
+- The View screen's entries refresh after a header action changes the record.
+  They showed the old values until the page was reloaded.
+- The shipped stylesheet again contains every class the templates use; the
+  sign-in page was missing some spacing and error colours.
+
+A project that overrides `admin/layout.html.twig` or `admin/view_page.html.twig`
+keeps the old behaviour until it copies the change.
+
 ## [0.3.1] - 2026-12-25
 
 ### Fixed

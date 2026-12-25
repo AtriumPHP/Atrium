@@ -38,9 +38,10 @@
                 }) }}
             {% endif %}
 
-            {{ include('@Atrium/components/layout/components.html.twig', {
-                components: schema.getComponents(),
-                record: record,
+            {# The entries, in a Live Component so a header action refreshes them. #}
+            {{ component('Atrium:RecordView', {
+                resource: resource.slug,
+                entityId: entityId,
             }) }}
 
             {% set footerComponents = footerWidgets.getComponents() %}

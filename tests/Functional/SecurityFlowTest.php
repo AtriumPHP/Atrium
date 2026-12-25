@@ -62,7 +62,10 @@ final class SecurityFlowTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-atrium-user]', 'admin');
-        self::assertSelectorExists('[data-atrium-logout]');
+        self::assertSelectorExists('aside [data-atrium-logout]');
+        // The sidebar is hidden on small screens; the header menu must offer the same.
+        self::assertSelectorExists('[data-atrium-mobile-menu] [data-atrium-logout]');
+        self::assertSelectorExists('[data-atrium-mobile-menu] nav a');
     }
 
     public function testLogoutRouteIsHandledByFirewall(): void

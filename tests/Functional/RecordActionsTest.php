@@ -7,6 +7,7 @@ namespace Atrium\Tests\Functional;
 use Atrium\DataProvider\ArrayDataWriter;
 use Atrium\Tests\Fixtures\Resource\ViewTagResource;
 use Atrium\Twig\Components\RecordActions;
+use Atrium\Twig\Components\RecordView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -44,6 +45,26 @@ final class RecordActionsTest extends KernelTestCase
 
         self::assertStringContainsString('data-live-name-param="forThisRecord"', $html);
         self::assertStringNotContainsString('forAnotherRecord', $html);
+    }
+
+    public function testTheEntriesShowTheChangeAfterAnAction(): void
+    {
+        $view = $this->createLiveComponent('Atrium:RecordView', ['resource' => 'view-tag', 'entityId' => '3']);
+        self::assertStringContainsString('Tag 03', $view->render()->toString());
+
+        $actions = $this->actions()->call('requestAction', ['name' => 'forThisRecord']);
+        self::assertStringContainsString(RecordView::RECORD_CHANGED, $actions->render()->toString());
+
+        self::assertStringContainsString(RecordView::RECORD_CHANGED, $view->render()->toString(), 'The entries listen for it.');
+    }
+
+    public function testTheEntriesAreHiddenOnceViewingIsDenied(): void
+    {
+        $view = $this->createLiveComponent('Atrium:RecordView', ['resource' => 'view-tag', 'entityId' => '3']);
+        $view->render();
+        ViewTagResource::$allowView = false;
+
+        self::assertStringNotContainsString('Tag 03', $view->call('refresh')->render()->toString());
     }
 
     public function testDeleteAsksForConfirmationThenDeletes(): void

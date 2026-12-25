@@ -178,6 +178,11 @@ them without touching the rest:
 | `header_actions` | The top-right header slot. |
 | `body` | The main content of the screen. |
 
+The menu entries and the signed-in user with the sign-out link are partials,
+`@Atrium/admin/_navigation.html.twig` and `@Atrium/admin/_user_menu.html.twig`.
+The layout includes each twice: in the sidebar and in the menu that opens from the
+header on small screens. Override a partial the same way to change both places.
+
 ### A custom logo
 
 The sidebar logo is a rounded badge showing `brand|first|upper` next to the brand

@@ -161,6 +161,7 @@ final class RecordActions
             return new RedirectResponse($this->pageContext()->indexUrl());
         }
 
+        $this->emit(RecordView::RECORD_CHANGED);
         $this->notifyActionSuccess($action);
 
         return null;

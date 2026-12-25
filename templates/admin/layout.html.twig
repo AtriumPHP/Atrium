@@ -25,64 +25,10 @@
         </div>
 
         <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-3 text-sm">
-            {% set navBadgeClasses = {
-                gray:    'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300',
-                primary: 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-200',
-                red:     'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
-                green:   'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
-                amber:   'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-                sky:     'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
-            } %}
-            {# Dashboards, pages and resources are separate groups, divided by a rule. #}
-            {% set navGroups = [
-                { label: null, items: panel.dashboards },
-                { label: 'Pages', items: panel.pages },
-                { label: 'Resources', items: panel.resources },
-            ]|filter(group => group.items is not empty) %}
-            {% for group in navGroups %}
-                {% if not loop.first %}
-                    <div class="mx-3 my-3 border-t border-gray-200/70 dark:border-gray-800/70"></div>
-                {% endif %}
-                {% if group.label %}
-                    <p class="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{{ group.label }}</p>
-                {% endif %}
-                {% for item in group.items %}
-                    <a href="{{ item.url }}"
-                       class="group flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors {{ item.active
-                           ? 'bg-primary-600 text-white shadow-sm shadow-primary-600/30'
-                           : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800/70 dark:hover:text-white' }}">
-                        {{ atrium_icon(item.icon ?? 'squares', { class: 'h-5 w-5 shrink-0' }) }}
-                        <span class="flex-1 truncate">{{ item.label }}</span>
-                        {% if item.badge is not null and item.badge != '' %}
-                            <span class="ml-auto inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ item.active
-                                ? 'bg-white/20 text-white'
-                                : (navBadgeClasses[item.badgeColor] ?? navBadgeClasses.primary) }}">{{ item.badge }}</span>
-                        {% endif %}
-                    </a>
-                {% endfor %}
-            {% endfor %}
+            {{ include('@Atrium/admin/_navigation.html.twig') }}
         </nav>
 
-        {% if panel.user.authenticated %}
-            <div class="flex items-center gap-3 border-t border-gray-200/80 px-4 py-3 dark:border-gray-800/80">
-                {% if panel.user.avatar %}
-                    <img src="{{ panel.user.avatar }}" alt="" class="h-8 w-8 shrink-0 rounded-full object-cover">
-                {% else %}
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                        {{ panel.user.name|first|upper }}
-                    </span>
-                {% endif %}
-                <span class="min-w-0 flex-1 truncate text-sm font-medium" data-atrium-user>{{ panel.user.name }}</span>
-                <a href="{{ panel.user.logoutUrl }}" aria-label="Sign out" title="Sign out" data-atrium-logout
-                   class="shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200">
-                    {{ atrium_icon('log-out', { class: 'h-4 w-4' }) }}
-                </a>
-            </div>
-        {% else %}
-            <div class="border-t border-gray-200/80 px-5 py-3 text-xs text-gray-400 dark:border-gray-800/80 dark:text-gray-500">
-                Powered by {{ panel.brand }}
-            </div>
-        {% endif %}
+        {{ include('@Atrium/admin/_user_menu.html.twig') }}
     </aside>
 
     {# ------------------------------------------------------------------- Main #}
@@ -94,7 +40,21 @@
             confirmation modal inside the header's box instead of the viewport.
         #}
         <header class="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-4 border-b border-gray-200/80 bg-gray-50 px-5 py-2.5 sm:px-8 dark:border-gray-800/80 dark:bg-gray-950">
-            <div class="min-w-0">
+            {# Small screens: the sidebar is hidden, so the menu opens from the header.
+               A native <details>, so it needs no JavaScript. #}
+            <details class="group shrink-0 md:hidden" data-atrium-mobile-menu>
+                <summary aria-label="Menu" class="flex cursor-pointer list-none items-center rounded-lg border border-gray-300 bg-white p-2 text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                    <span class="group-open:hidden">{{ atrium_icon('menu', { class: 'h-5 w-5' }) }}</span>
+                    <span class="hidden group-open:block">{{ atrium_icon('x-mark', { class: 'h-5 w-5' }) }}</span>
+                </summary>
+                <div class="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-gray-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-900">
+                    <nav aria-label="Menu" class="space-y-0.5 px-3 py-3 text-sm">
+                        {{ include('@Atrium/admin/_navigation.html.twig') }}
+                    </nav>
+                    {{ include('@Atrium/admin/_user_menu.html.twig') }}
+                </div>
+            </details>
+            <div class="min-w-0 flex-1">
                 <h1 class="truncate text-lg font-semibold tracking-tight">{% block heading %}{% endblock %}</h1>
                 {% block subheading %}{% endblock %}
             </div>

@@ -11,8 +11,8 @@ order summary, a user profile, an audit entry — or when view-only roles should
 land in a form. It is **opt-in**: a resource has no View screen until you register
 one, so existing resources are unchanged.
 
-The View screen is a **static render** — no form state, no validation, no
-round-trips. Its content is a tree of read-only **entries** (the display-side
+The View screen is **read-only** — no form state and no validation. It renders
+again only after a header action changes the record. Its content is a tree of read-only **entries** (the display-side
 siblings of form fields) that resolve their value from the record and format it for
 display.
 
@@ -238,7 +238,7 @@ page composes the chrome around it.
 ### Header actions — Edit and Delete
 
 The default header carries an **Edit** link (to `/{resource}/{id}/edit`) and a
-**Delete** button. Even though the View screen is a static render, **Delete runs
+**Delete** button. Even though the View screen is read-only, **Delete runs
 server-side** through the shared confirm → delete plumbing (a server-driven
 confirmation, no client JS) and redirects to the list once the record is gone.
 Each action is gated by its own ability (`edit` / `delete`) and auto-hides when
