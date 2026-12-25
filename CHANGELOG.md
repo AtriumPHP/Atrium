@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+This release adds **panel authentication** (`PNL-05`), the **plugin system**
+(`PLG-*`) and **toast notifications** (`NTF-01`, `NTF-02`), and fixes panels over
+UUID keys and keys that are relations. Pre-1.0: API-affecting items are flagged
+below.
+
 ### Added
 
 - **Panel authentication (`PNL-05`, `AUT-01/02`).** Atrium is now
@@ -79,7 +86,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `assets/controllers.json` (a Flex recipe will automate this later). Integration
   guide: [`docs/integration-guide/notifications/overview.md`](docs/integration-guide/notifications/overview.md).
 
+- **`TernaryFilter::nullable()`** filters on whether a field has a value, for
+  timestamps used as flags (`verifiedAt`). It uses the new
+  **`Atrium\DataProvider\Condition::NotNull`**, accepted wherever a filter or
+  scope takes a `field => value` map.
+
 ### Changed
+
+- **(Pre-1.0 BC)** Filter and scope maps may now hold `Condition::NotNull` next
+  to scalars and `null`. A custom `DataProviderInterface` or
+  `RelationDataProvider` should handle it; nothing changes until a filter uses it.
+- The Doctrine adapter's table search ignores case on every database, as the
+  array adapter already did.
 
 - **(Pre-1.0 BC)** The form's inline "saved successfully" notice (and the
   wizard's equivalent) is replaced by a success toast raised on the live
@@ -87,6 +105,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of relying on a page reload to signal completion. Resources that
   customised the old inline-notice HTML will need to use the notification API
   instead.
+
+### Fixed
+
+- Records with an object key that is `\Stringable`, such as a `Uuid`, now get
+  row, view and edit URLs and row actions. Their id was dropped before.
+- Records whose primary key is a relation can be listed, counted and opened;
+  return a dotted path such as `account.id` from `getIdentifierField()`.
+- A malformed id in a URL (for example a broken UUID) is a 404 instead of an error.
+- Header actions on the View and Edit screens evaluate a `visible()` closure
+  against the record. Such actions were never shown.
+- Wide tables scroll inside their card instead of being cut off or widening the page.
+- The authentication guide now also protects `/_components`, which the panel's
+  tables and forms post to.
 
 ## [0.2.0] - 2026-06-07
 
