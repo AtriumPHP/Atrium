@@ -555,22 +555,20 @@ final class RelationManager extends AbstractRecordTable
     }
 
     /**
-     * Props for the nested {@see Form} hosted in the create/edit modal. On create
-     * the parent foreign key is preset so the child is linked in one transaction.
+     * Props for the nested {@see Form} hosted in the create/edit modal. The
+     * parent foreign key is preset: a created child is linked in one transaction, and
+     * an edited one cannot be moved to another parent, which would sidestep
+     * {@see AdminResource::canDissociate()}. The nested edit page does the same.
      *
      * @return array<string, mixed>
      */
     public function getModalFormProps(): array
     {
-        $preset = 'create' === $this->modalMode
-            ? [(string) $this->descriptor()->foreignKey => $this->parentIdValue()]
-            : [];
-
         return [
             'resource' => $this->target()->getSlug(),
             'entityId' => $this->modalRecordId,
             'embedded' => true,
-            'presetValues' => $preset,
+            'presetValues' => [(string) $this->descriptor()->foreignKey => $this->parentIdValue()],
             'notifyEvent' => 'relation:saved',
             'pathPrefix' => $this->pathPrefix,
             // Let the modal form apply this relation's form override (a using()

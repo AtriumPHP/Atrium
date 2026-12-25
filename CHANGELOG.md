@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
+### Fixed
+
+- Editing a related record in a relation manager's modal keeps it with its parent,
+  as the nested edit page does. A child form that exposed the foreign key could
+  move the record and skip `canDissociate()`.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

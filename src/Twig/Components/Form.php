@@ -293,6 +293,11 @@ class Form
             // value such as a relation's parent FK cannot be overridden by the form and
             // is set before the create — linking the child in the same transaction.
             foreach ($this->presetValues as $name => $value) {
+                // Already right: leave it, as a key object (a Uuid) must not be
+                // replaced by its string form.
+                if (null !== $value && RecordIdentifier::read($entity, $name, $this->accessor) === (string) $value) {
+                    continue;
+                }
                 if ($this->accessor->isWritable($entity, $name)) {
                     $this->accessor->setValue($entity, $name, $value);
                 }

@@ -42,6 +42,17 @@ final class RelationManagerActionsTest extends KernelTestCase
         self::assertCount(0, $this->writer()->deleted);
     }
 
+    public function testTheEditModalKeepsTheChildWithItsParent(): void
+    {
+        $component = $this->manager('1');
+        $component->call('openEdit', ['id' => '1']);
+
+        $props = $this->state($component)->getModalFormProps();
+
+        self::assertSame('1', $props['entityId']);
+        self::assertSame(['postId' => '1'], $props['presetValues']);
+    }
+
     public function testDeletesAChildOfThisParent(): void
     {
         $component = $this->manager('1');
