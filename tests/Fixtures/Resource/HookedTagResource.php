@@ -64,12 +64,15 @@ final class HookedTagResource extends AdminResource
 
     public static bool $takeOver = false;
 
+    public static bool $refuseAfterSave = false;
+
     public static ?OperationRefused $refusal = null;
 
     public static function reset(): void
     {
         self::$takenOver = null;
         self::$takeOver = false;
+        self::$refuseAfterSave = false;
         self::$refusal = null;
         self::$allowCreate = true;
         self::$allowEdit = true;
@@ -103,6 +106,10 @@ final class HookedTagResource extends AdminResource
             // A bulk action gated by a panel-level ability — must be refused at
             // execution (not merely hidden) when creation is denied.
             ->bulkActions([
+                Action::make('approveAll')->versionedBy(static fn (): string => 'v1')
+                    ->action(static function (): void {
+                        self::$bulkRan = true;
+                    }),
                 Action::make('touch')->label('Touch')->authorize('create')
                     ->action(static function (array $records, DataWriterInterface $writer): void {
                         self::$bulkRan = true;
@@ -190,6 +197,9 @@ final class HookedTagResource extends AdminResource
     {
         if ($record instanceof Tag) {
             self::$afterSaved[] = $operation.':'.$record->slug;
+        }
+        if (self::$refuseAfterSave) {
+            throw new OperationRefused('Refused after the write');
         }
     }
 

@@ -107,6 +107,20 @@ final class DataTableAuthorizationTest extends KernelTestCase
         self::assertFalse(HookedTagResource::$bulkRan);
     }
 
+    public function testAVersionedBulkActionThrowsInsteadOfRunningUnchecked(): void
+    {
+        $component = $this->table();
+        $component->call('toggleRecord', ['id' => '3']);
+
+        try {
+            $component->call('requestBulkAction', ['name' => 'approveAll'])->render();
+            self::fail('A table cannot tell whether the records are still as shown.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('versionedBy()', $exception->getMessage());
+        }
+        self::assertFalse(HookedTagResource::$bulkRan);
+    }
+
     public function testBulkActionRunsWhenPanelAbilityAllowed(): void
     {
         $component = $this->table();

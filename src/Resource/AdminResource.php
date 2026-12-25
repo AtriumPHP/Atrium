@@ -382,7 +382,9 @@ abstract class AdminResource
      * and skips {@see beforeSave()}, {@see handleRecordUpdate()} and
      * {@see afterSave()}. Use it for entities without public setters.
      *
-     * Runs inside the save transaction with the validated fields. Throw
+     * Runs inside the save transaction with the validated fields. In a form opened
+     * from a parent record `$data` also holds the parent's key, which the user
+     * cannot change. Throw
      * {@see \Atrium\Exception\OperationRefused} to show an error on the form.
      *
      * @param array<string, mixed> $data field name => value

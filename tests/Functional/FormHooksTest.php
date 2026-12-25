@@ -150,6 +150,28 @@ final class FormHooksTest extends KernelTestCase
         self::assertSame([], HookedTagResource::$updated);
     }
 
+    public function testAParentsKeyOverridesASubmittedOneWhenTheResourceSavesItself(): void
+    {
+        HookedTagResource::$takeOver = true;
+
+        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag', 'entityId' => '3', 'presetValues' => ['slug' => 'the-parent']]);
+        $component->set('formData', ['name' => 'Name', 'slug' => 'another-parent'])->call('save');
+
+        self::assertSame(['name' => 'Name', 'slug' => 'the-parent'], HookedTagResource::$takenOver);
+    }
+
+    public function testARefusedCreateStaysACreate(): void
+    {
+        HookedTagResource::$refuseAfterSave = true;
+        $component = $this->createLiveComponent('Atrium:Form', ['resource' => 'hooked-tag']);
+        $component->set('formData', ['name' => 'Name', 'slug' => 'slug'])->call('save');
+
+        $form = $component->component();
+        self::assertInstanceOf(Form::class, $form);
+        self::assertNull($form->entityId);
+        self::assertSame('create', $form->operation());
+    }
+
     public function testARefusalNamingAFieldBecomesItsError(): void
     {
         HookedTagResource::$refusal = new OperationRefused('Already taken', 'slug');

@@ -467,6 +467,8 @@ abstract class AbstractRecordTable
 
         $deletes = 'delete' === $action->getAbility();
         $name = $action->getName();
+        self::assertUnversioned($action);
+
         // The whole bulk operation is atomic: lifecycle hooks and the handler
         // commit together or roll back together.
         try {

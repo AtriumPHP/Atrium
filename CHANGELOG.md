@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- `AdminResource::handleFormUpdate()` receives the values a parent record forces
+  on its child. Before, a resource that saves the form itself could take a parent
+  key the user had submitted.
+- A create that is refused after the record was written no longer leaves the form
+  pointing at the rolled-back record.
+- A bulk action with `versionedBy()` throws, like a row action, instead of
+  running without the check.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

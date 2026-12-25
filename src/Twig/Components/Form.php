@@ -279,7 +279,8 @@ class Form
         // leaving a half-saved record. The resource's handle* hooks own the
         // actual write, so an app can persist through its own service.
         $this->writer->transactional(function () use ($resource, $entity, $data, $operation, $isCreate): void {
-            if (!$isCreate && $resource->handleFormUpdate($entity, $data)) {
+            // Presets win over submitted values here too: they carry a parent's key.
+            if (!$isCreate && $resource->handleFormUpdate($entity, array_replace($data, $this->presetValues))) {
                 return;
             }
 
@@ -301,13 +302,18 @@ class Form
 
             if ($isCreate) {
                 $resource->handleRecordCreation($entity, $this->writer);
-                $this->entityId = $this->readId($entity);
             } else {
                 $resource->handleRecordUpdate($entity, $this->writer);
             }
 
             $resource->afterSave($entity, $operation);
         });
+
+        // Only now is the record really there. Set earlier, a refused create would
+        // turn the next submit into an edit of a record that was rolled back.
+        if ($isCreate) {
+            $this->entityId = $this->readId($entity);
+        }
     }
 
     /**
