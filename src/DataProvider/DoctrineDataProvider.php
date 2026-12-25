@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atrium\DataProvider;
 
+use Doctrine\DBAL\Types\ConversionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
@@ -12,7 +13,7 @@ use Doctrine\ORM\QueryBuilder;
  * Default {@see DataProviderInterface} adapter, backed by Doctrine ORM.
  *
  * Builds a {@see QueryBuilder} from a {@see DataQuery}: the search term is
- * applied as a parameter-bound LIKE across the trusted searchable fields, and
+ * applied as a parameter-bound, case-insensitive LIKE across the trusted searchable fields, and
  * sorting/pagination map straight onto the query. This is the only place in the
  * foundation that references Doctrine types — the core abstractions must not.
  *
@@ -48,8 +49,10 @@ final readonly class DoctrineDataProvider implements DataProviderInterface
 
     public function count(string $entityClass, DataQuery $query): int
     {
+        // Rows, not `COUNT(e)`: DQL cannot count an entity whose key is a relation,
+        // and the only joins added here are to-one, so rows never multiply.
         $qb = $this->createBaseQuery($entityClass, $query)
-            ->select(\sprintf('COUNT(%s)', self::ALIAS));
+            ->select('COUNT(1)');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -61,20 +64,47 @@ final readonly class DoctrineDataProvider implements DataProviderInterface
         // Doctrine type, so an int, a UUID or a ULID key all just work.
         $primaryKey = $this->entityManager->getClassMetadata($entityClass)->getSingleIdentifierFieldName();
         if ([] === $filters && $idField === $primaryKey) {
-            return $this->entityManager->find($entityClass, $id);
+            try {
+                return $this->entityManager->find($entityClass, $id);
+            } catch (ConversionException) {
+                return null; // e.g. a malformed UUID typed into the URL
+            }
         }
 
         // A custom identifier field (a natural key such as a slug) and/or a scoped
         // lookup: the record must match the field *and* every scope condition, so
-        // an unknown or out-of-scope id resolves to null.
+        // an unknown or out-of-scope id resolves to null. A dotted field
+        // (`account.id`) identifies a record whose key is a relation.
         $qb = $this->entityManager->getRepository($entityClass)->createQueryBuilder(self::ALIAS);
-        $qb->where($qb->expr()->eq(self::ALIAS.'.'.$idField, ':atrium_id'))
-            ->setParameter('atrium_id', $id);
+        $qb->where($qb->expr()->eq($this->resolveField($qb, $idField), ':atrium_id'))
+            ->setParameter('atrium_id', $id, $this->fieldType($entityClass, $idField));
         $this->applyFilters($qb, $filters);
 
-        $result = $qb->getQuery()->getOneOrNullResult();
+        try {
+            $result = $qb->getQuery()->getOneOrNullResult();
+        } catch (ConversionException) {
+            return null;
+        }
 
         return \is_object($result) ? $result : null;
+    }
+
+    /**
+     * The Doctrine type of a (possibly dotted) field, so an id is converted the
+     * way its column stores it (a UUID may be binary); null lets Doctrine infer it.
+     *
+     * @param class-string $entityClass
+     */
+    private function fieldType(string $entityClass, string $field): ?string
+    {
+        $metadata = $this->entityManager->getClassMetadata($entityClass);
+        $segments = explode('.', $field);
+        $property = array_pop($segments);
+        foreach ($segments as $association) {
+            $metadata = $this->entityManager->getClassMetadata($metadata->getAssociationTargetClass($association));
+        }
+
+        return $metadata->getTypeOfField($property);
     }
 
     /**
@@ -89,7 +119,8 @@ final readonly class DoctrineDataProvider implements DataProviderInterface
             $orX = $qb->expr()->orX();
             foreach (array_values($query->searchableFields) as $index => $field) {
                 $parameter = 'atrium_search_'.$index;
-                $orX->add($qb->expr()->like($this->resolveField($qb, $field), ':'.$parameter));
+                $column = $qb->expr()->lower($this->resolveField($qb, $field));
+                $orX->add($qb->expr()->like((string) $column, 'LOWER(:'.$parameter.')'));
                 $qb->setParameter($parameter, '%'.$term.'%');
             }
             $qb->andWhere($orX);
@@ -101,10 +132,10 @@ final readonly class DoctrineDataProvider implements DataProviderInterface
     }
 
     /**
-     * Apply equality (and IS NULL) scope/filter conditions, binding every value
+     * Apply equality (and IS NULL / IS NOT NULL) scope/filter conditions, binding every value
      * as a parameter — field names come from trusted developer configuration.
      *
-     * @param array<string, scalar|bool|null> $filters
+     * @param array<string, scalar|bool|Condition|null> $filters
      */
     private function applyFilters(QueryBuilder $qb, array $filters): void
     {
@@ -113,6 +144,11 @@ final readonly class DoctrineDataProvider implements DataProviderInterface
             $column = $this->resolveField($qb, $field);
             if (null === $value) {
                 $qb->andWhere($qb->expr()->isNull($column));
+
+                continue;
+            }
+            if (Condition::NotNull === $value) {
+                $qb->andWhere($qb->expr()->isNotNull($column));
 
                 continue;
             }

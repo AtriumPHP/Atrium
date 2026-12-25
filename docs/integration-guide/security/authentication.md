@@ -57,6 +57,9 @@ security:
         - { path: ^/admin/login, roles: PUBLIC_ACCESS }
         # Require a role for every other panel URL.
         - { path: ^/admin, roles: ROLE_ADMIN }
+        # The panel's tables and forms post here, outside the panel prefix. Narrow
+        # this rule if the app also has Live Components on public pages.
+        - { path: ^/_components, roles: ROLE_ADMIN }
 ```
 
 Adjust `ROLE_ADMIN` to whatever role your app assigns to panel users. If your

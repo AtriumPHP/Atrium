@@ -6,11 +6,11 @@ namespace Atrium\Tests\Fixtures\Resource;
 
 use Atrium\Form\Schema;
 use Atrium\Layout\Section;
-use Atrium\Page\ViewPage;
 use Atrium\Resource\AdminResource;
 use Atrium\Table\Column;
 use Atrium\Table\TableConfiguration;
 use Atrium\Tests\Fixtures\Entity\Tag;
+use Atrium\Tests\Fixtures\Page\ViewTagPage;
 use Atrium\View\RepeatableEntry;
 use Atrium\View\TextEntry;
 
@@ -74,7 +74,7 @@ final class ViewTagResource extends AdminResource
      */
     public static function pages(): array
     {
-        return [...parent::pages(), 'view' => ViewPage::class];
+        return [...parent::pages(), 'view' => ViewTagPage::class];
     }
 
     public static function reset(): void

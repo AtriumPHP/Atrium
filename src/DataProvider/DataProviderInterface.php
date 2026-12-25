@@ -48,9 +48,9 @@ interface DataProviderInterface
      * not just an unactionable row. Implementations MUST bind the values as
      * parameters; the field names come from trusted developer configuration.
      *
-     * @param class-string                    $entityClass
-     * @param array<string, scalar|bool|null> $filters     trusted field => equality value scope conditions
-     * @param string                          $idField     trusted name of the identifying property
+     * @param class-string                              $entityClass
+     * @param array<string, scalar|bool|Condition|null> $filters     trusted field => equality value scope conditions
+     * @param string                                    $idField     trusted name of the identifying property
      */
     public function find(string $entityClass, int|string $id, array $filters = [], string $idField = 'id'): ?object;
 }

@@ -86,9 +86,13 @@ final class RecordActions
     {
         $context = new ActionContext($this->pathPrefix, $this->resource, $this->entityId ?? '');
 
+        // A `visible()` closure is asked about the record this screen shows.
+        $record = $this->loadEntity();
+
         $views = [];
         foreach ($this->headerActions() as $action) {
-            if ($action->isVisible() && $this->standaloneAuthorized($action)) {
+            $visible = null === $record ? $action->isVisible() : $action->isVisibleFor($record);
+            if ($visible && $this->standaloneAuthorized($action)) {
                 $views[] = $action->toStandaloneView($context);
             }
         }

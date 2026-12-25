@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atrium\Resource;
 
 use Atrium\Action\Action;
+use Atrium\DataProvider\Condition;
 use Atrium\DataProvider\DataQuery;
 use Atrium\DataProvider\DataWriterInterface;
 use Atrium\Form\Field\Field;
@@ -267,7 +268,7 @@ abstract class AdminResource
      * used to scope single-record resolution (`find`) so the same boundary that
      * filters the list also hides out-of-scope ids. Not an extension point.
      *
-     * @return array<string, scalar|bool|null>
+     * @return array<string, scalar|bool|Condition|null>
      */
     final public function scopeFilters(): array
     {

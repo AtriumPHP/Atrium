@@ -27,7 +27,8 @@ $table->filters([
 A "Reset" control clears all active filters at once, and the page returns to one
 whenever a filter changes.
 
-> Filters apply an **equality** condition on a field, bound as a query parameter.
+> Filters apply an **equality** condition on a field, bound as a query parameter
+> (or, with `TernaryFilter::nullable()`, ask whether it has a value).
 > They narrow what the user can already see; to restrict the underlying rows
 > regardless of the UI (multi-tenancy, soft-deletes), use
 > [query scoping](../data/query-scoping.md) instead.
@@ -60,6 +61,7 @@ A three-state control for a boolean field: **any** (no filter), **true**, or
 | --- | --- |
 | `make(string $name): self` | Create the filter. |
 | `labels(string $true, string $false): self` | Labels for the true / false choices. |
+| `nullable(bool $nullable = true): self` | Ask whether the field has a value: **true** is IS NOT NULL, **false** is IS NULL. |
 | `placeholder(string): self` | Label for the "any" (unfiltered) choice. |
 | `attribute(string $field): self` | Filter a different field than the name. |
 | `label(string): self` | Override the control's label. |
@@ -69,6 +71,18 @@ TernaryFilter::make('active')
     ->labels('Active', 'Inactive')
     ->placeholder('All'),
 ```
+
+Use `nullable()` for a timestamp that doubles as a flag:
+
+```php
+TernaryFilter::make('verified')
+    ->attribute('verifiedAt')
+    ->nullable()
+    ->labels('Verified', 'Not verified'),
+```
+
+A custom filter can return the same condition from `conditions()` as
+`['verifiedAt' => Condition::NotNull]` (`Atrium\DataProvider\Condition`).
 
 ## Filtering a different field
 

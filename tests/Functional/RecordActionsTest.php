@@ -38,6 +38,14 @@ final class RecordActionsTest extends KernelTestCase
         self::assertStringContainsString('data-live-name-param="delete"', $html);
     }
 
+    public function testAVisibilityClosureIsAskedAboutTheRecord(): void
+    {
+        $html = $this->actions()->render()->toString();
+
+        self::assertStringContainsString('data-live-name-param="forThisRecord"', $html);
+        self::assertStringNotContainsString('forAnotherRecord', $html);
+    }
+
     public function testDeleteAsksForConfirmationThenDeletes(): void
     {
         $component = $this->actions();

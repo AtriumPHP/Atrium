@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atrium\Tests\Table;
 
+use Atrium\DataProvider\Condition;
 use Atrium\Table\Filter\SelectFilter;
 use Atrium\Table\Filter\TernaryFilter;
 use PHPUnit\Framework\TestCase;
@@ -54,5 +55,14 @@ final class FilterTest extends TestCase
         self::assertCount(3, $view['options']);
         self::assertSame(['value' => '1', 'label' => 'On'], $view['options'][1]);
         self::assertSame(['value' => '0', 'label' => 'Off'], $view['options'][2]);
+    }
+
+    public function testNullableTernaryFilterAsksWhetherTheFieldHasAValue(): void
+    {
+        $filter = TernaryFilter::make('verified')->attribute('verifiedAt')->nullable();
+
+        self::assertSame(['verifiedAt' => Condition::NotNull], $filter->conditions('1'));
+        self::assertSame(['verifiedAt' => null], $filter->conditions('0'));
+        self::assertSame([], $filter->conditions(''));
     }
 }

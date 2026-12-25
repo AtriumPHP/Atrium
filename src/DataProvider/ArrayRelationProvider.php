@@ -276,7 +276,7 @@ final class ArrayRelationProvider implements RelationDataProvider
         return $this->accessor->getValue($parent, $relation->parentIdField);
     }
 
-    private function matchesFilter(object $child, string $field, string|int|float|bool|null $value): bool
+    private function matchesFilter(object $child, string $field, string|int|float|bool|Condition|null $value): bool
     {
         if (!$this->accessor->isReadable($child, $field)) {
             return null === $value;
@@ -289,6 +289,9 @@ final class ArrayRelationProvider implements RelationDataProvider
         }
         if (null === $value) {
             return null === $actual;
+        }
+        if (Condition::NotNull === $value) {
+            return null !== $actual;
         }
 
         $actual = $actual instanceof \BackedEnum ? $actual->value : $actual;

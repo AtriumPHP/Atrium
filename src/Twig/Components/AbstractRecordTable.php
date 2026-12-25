@@ -9,8 +9,10 @@ use Atrium\Action\ActionContext;
 use Atrium\Action\ActionContract;
 use Atrium\Action\Concern\InteractsWithActions;
 use Atrium\Action\Concern\InteractsWithBulkActions;
+use Atrium\DataProvider\Condition;
 use Atrium\DataProvider\DataQuery;
 use Atrium\DataProvider\DataWriterInterface;
+use Atrium\DataProvider\RecordIdentifier;
 use Atrium\Resource\AdminResource;
 use Atrium\Table\Column;
 use Atrium\Table\Filter\Filter;
@@ -80,7 +82,7 @@ abstract class AbstractRecordTable
     /** @var list<object>|null */
     private ?array $pageRecords = null;
 
-    /** @var array<string, scalar|bool|null>|null */
+    /** @var array<string, scalar|bool|Condition|null>|null */
     private ?array $resolvedFilters = null;
 
     private ?int $totalCount = null;
@@ -630,14 +632,7 @@ abstract class AbstractRecordTable
 
     protected function recordId(object $record): ?string
     {
-        $idField = $this->resource()->getIdentifierField();
-        if (!$this->accessor->isReadable($record, $idField)) {
-            return null;
-        }
-
-        $id = $this->accessor->getValue($record, $idField);
-
-        return \is_scalar($id) ? (string) $id : null;
+        return RecordIdentifier::read($record, $this->resource()->getIdentifierField(), $this->accessor);
     }
 
     /**
@@ -697,7 +692,7 @@ abstract class AbstractRecordTable
      * whole table. As the left operand of the union it wins over a user-supplied
      * filter on the same field, so a forged filter value cannot relax the scope.
      *
-     * @return array<string, scalar|bool|null>
+     * @return array<string, scalar|bool|Condition|null>
      */
     protected function extraFilters(): array
     {
@@ -744,7 +739,7 @@ abstract class AbstractRecordTable
      * are ignored. Conditions are a field => value map, so at most one equality
      * per field — two filters over the same field would collapse to the last.
      *
-     * @return array<string, scalar|bool|null>
+     * @return array<string, scalar|bool|Condition|null>
      */
     private function resolvedFilters(): array
     {

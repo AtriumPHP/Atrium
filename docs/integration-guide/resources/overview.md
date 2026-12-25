@@ -81,6 +81,17 @@ column a unique index — the Doctrine adapter resolves the record with a
 identity-map path. [Query scoping](../data/query-scoping.md) applies to the
 lookup either way: an id outside the resource's scope resolves to a 404.
 
+When a record's primary key **is a relation** (a profile keyed by its account),
+return the dotted path to the related key. The value may be any scalar or
+`\Stringable`, such as a `Uuid`:
+
+```php
+public function getIdentifierField(): string
+{
+    return 'account.id';
+}
+```
+
 ## Lifecycle & hook reference
 
 Every hook below is an override point on `AdminResource` with a safe default

@@ -9,6 +9,7 @@ use Atrium\Dashboard\DashboardConfiguration;
 use Atrium\Dashboard\DashboardRegistry;
 use Atrium\Dashboard\DefaultDashboard;
 use Atrium\DataProvider\DataProviderInterface;
+use Atrium\DataProvider\RecordIdentifier;
 use Atrium\Form\Schema;
 use Atrium\Page\PageContext;
 use Atrium\Page\PanelPage;
@@ -408,7 +409,11 @@ final readonly class AdminController
 
         $id = $this->accessor->getValue($ctx['parentRecord'], $ctx['parent']->getIdentifierField());
 
-        return \is_int($id) || \is_string($id) ? $id : null;
+        return match (true) {
+            \is_int($id), \is_string($id) => $id,
+            $id instanceof \Stringable => (string) $id,
+            default => null,
+        };
     }
 
     /**
@@ -475,9 +480,7 @@ final readonly class AdminController
 
     private function stringId(AdminResource $resource, object $record): string
     {
-        $id = $this->accessor->getValue($record, $resource->getIdentifierField());
-
-        return \is_scalar($id) ? (string) $id : '';
+        return RecordIdentifier::read($record, $resource->getIdentifierField(), $this->accessor) ?? '';
     }
 
     private function resourceList(string $resource): Response

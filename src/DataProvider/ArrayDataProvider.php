@@ -101,7 +101,7 @@ final class ArrayDataProvider implements DataProviderInterface
         }));
     }
 
-    private function matchesFilter(object $row, string $field, string|int|float|bool|null $value): bool
+    private function matchesFilter(object $row, string $field, string|int|float|bool|Condition|null $value): bool
     {
         $actual = $this->read($row, $field);
 
@@ -111,6 +111,9 @@ final class ArrayDataProvider implements DataProviderInterface
 
         if (null === $value) {
             return null === $actual;
+        }
+        if (Condition::NotNull === $value) {
+            return null !== $actual;
         }
 
         $actualString = $actual instanceof \BackedEnum ? (string) $actual->value : $actual;

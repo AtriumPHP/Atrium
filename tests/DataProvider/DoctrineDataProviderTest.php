@@ -7,6 +7,7 @@ namespace Atrium\Tests\DataProvider;
 use Atrium\DataProvider\DataQuery;
 use Atrium\DataProvider\DoctrineDataProvider;
 use Atrium\Tests\Fixtures\Doctrine\EntityManagerFactory;
+use Atrium\Tests\Fixtures\Entity\Badge;
 use Atrium\Tests\Fixtures\Entity\Product;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -73,6 +74,21 @@ final class DoctrineDataProviderTest extends TestCase
         $partial = new DataQuery(search: 'Product 1', searchableFields: ['name']);
         self::assertSame(10, $this->provider->count(Product::class, $partial));
         self::assertCount(10, [...$this->provider->fetch(Product::class, $partial)]);
+    }
+
+    public function testSearchIgnoresCase(): void
+    {
+        $this->seed(3);
+
+        self::assertSame(1, $this->provider->count(Product::class, new DataQuery(search: 'pRODUCT 02', searchableFields: ['name'])));
+    }
+
+    public function testAMalformedIdentifierFindsNothing(): void
+    {
+        (new SchemaTool($this->entityManager))->createSchema([$this->entityManager->getClassMetadata(Badge::class)]);
+
+        self::assertNull($this->provider->find(Badge::class, 'not-a-date'));
+        self::assertNull($this->provider->find(Badge::class, 'not-a-date', ['id' => null]));
     }
 
     public function testSortByFieldAscendingAndDescending(): void

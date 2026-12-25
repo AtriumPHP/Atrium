@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atrium\Tests\DataProvider;
 
 use Atrium\DataProvider\ArrayDataProvider;
+use Atrium\DataProvider\Condition;
 use Atrium\DataProvider\DataQuery;
 use Atrium\Tests\Fixtures\Entity\Story;
 use Atrium\Tests\Fixtures\Entity\Tag;
@@ -125,5 +126,15 @@ final class ArrayDataProviderTest extends TestCase
         );
         $named = array_values(array_filter($sorted, static fn (string $t): bool => 'Anonymous' !== $t));
         self::assertSame(['Looms', 'Engines'], $named);
+    }
+
+    public function testNotNullConditionKeepsRowsWithAValue(): void
+    {
+        $with = (object) ['verifiedAt' => '2026-01-01'];
+        $without = (object) ['verifiedAt' => null];
+        $provider = new ArrayDataProvider([\stdClass::class => [$with, $without]]);
+
+        self::assertSame([$with], [...$provider->fetch(\stdClass::class, new DataQuery(filters: ['verifiedAt' => Condition::NotNull]))]);
+        self::assertSame([$without], [...$provider->fetch(\stdClass::class, new DataQuery(filters: ['verifiedAt' => null]))]);
     }
 }

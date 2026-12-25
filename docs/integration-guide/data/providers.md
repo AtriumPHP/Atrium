@@ -43,6 +43,8 @@ interface DataProviderInterface
 | `count($class, $query)` | Total rows matching the query, ignoring pagination. |
 | `find($class, $id, $filters = [], $idField = 'id')` | One record by `$id`, matched against the `$idField` property (a resource's [`getIdentifierField()`](../resources/overview.md#record-identity), `id` by default); `$filters` scopes it (see [query scoping](query-scoping.md)) so an out-of-scope id resolves to `null`. |
 
+The Doctrine adapter searches without regard to case.
+
 Implementations **must** bind user-supplied values (the search term, filter values)
 as parameters — field names come from trusted developer configuration, values
 never do.
@@ -76,7 +78,7 @@ An immutable description of what a table wants. You mostly meet it in
 | `search` / `searchableFields` | The term and the fields it matches (trusted names). |
 | `sortField` / `sortDirection` | Sort column and direction. |
 | `offset` / `limit` | Pagination window. |
-| `filters` | `field => value` equality conditions (`null` = IS NULL). |
+| `filters` | `field => value` equality conditions (`null` = IS NULL, `Condition::NotNull` = IS NOT NULL). |
 
 `withFilters(array): self` returns a copy with extra conditions merged in — the
 ergonomic way to add scope.

@@ -19,8 +19,8 @@ final readonly class DataQuery
     public const string SORT_DESC = 'desc';
 
     /**
-     * @param list<string>                    $searchableFields field names search is matched against
-     * @param array<string, scalar|bool|null> $filters          trusted field => equality value conditions
+     * @param list<string>                              $searchableFields field names search is matched against
+     * @param array<string, scalar|bool|Condition|null> $filters          trusted field => equality value conditions
      */
     public function __construct(
         public ?string $search = null,
@@ -39,7 +39,7 @@ final readonly class DataQuery
      * to add scope (tenant, ownership, soft-delete) without reconstructing the
      * whole immutable query.
      *
-     * @param array<string, scalar|bool|null> $filters
+     * @param array<string, scalar|bool|Condition|null> $filters
      */
     public function withFilters(array $filters): self
     {

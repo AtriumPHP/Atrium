@@ -9,6 +9,7 @@ use Atrium\Action\ActionContext;
 use Atrium\Action\Concern\InteractsWithActions;
 use Atrium\DataProvider\DataProviderInterface;
 use Atrium\DataProvider\DataWriterInterface;
+use Atrium\DataProvider\RecordIdentifier;
 use Atrium\Form\Field\Field;
 use Atrium\Form\Field\RepeatableField;
 use Atrium\Form\Field\SelectField;
@@ -329,9 +330,13 @@ class Form
     {
         $context = new ActionContext($this->pathPrefix, $this->resource, $this->entityId ?? '');
 
+        // A `visible()` closure is asked about the record this screen shows.
+        $record = $this->loadEntity();
+
         $views = [];
         foreach ($this->headerActions() as $action) {
-            if ($action->isVisible() && $this->standaloneAuthorized($action)) {
+            $visible = null === $record ? $action->isVisible() : $action->isVisibleFor($record);
+            if ($visible && $this->standaloneAuthorized($action)) {
                 $views[] = $action->toStandaloneView($context);
             }
         }
@@ -857,13 +862,6 @@ class Form
 
     private function readId(object $entity): ?string
     {
-        $idField = $this->resourceObject()->getIdentifierField();
-        if (!$this->accessor->isReadable($entity, $idField)) {
-            return null;
-        }
-
-        $id = $this->accessor->getValue($entity, $idField);
-
-        return \is_scalar($id) ? (string) $id : null;
+        return RecordIdentifier::read($entity, $this->resourceObject()->getIdentifierField(), $this->accessor);
     }
 }

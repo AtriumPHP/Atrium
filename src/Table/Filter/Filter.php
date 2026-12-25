@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atrium\Table\Filter;
 
+use Atrium\DataProvider\Condition;
+
 /**
  * Base class for table filters — a labelled control shown in the filter bar that
  * narrows the query to an equality condition on a trusted field.
@@ -68,7 +70,7 @@ abstract class Filter
      * The equality conditions this filter contributes for its current value, or
      * an empty array when it is inactive (e.g. "All").
      *
-     * @return array<string, scalar|bool|null>
+     * @return array<string, scalar|bool|Condition|null>
      */
     abstract public function conditions(string $value): array;
 

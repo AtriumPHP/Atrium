@@ -51,7 +51,7 @@ final class DoctrineRelationProvider implements RelationDataProvider
             return $this->countByIds($relation, $this->pivotRelatedIds($relation, $parent), $query, exclude: false);
         }
 
-        $qb = $this->relatedQuery($relation, $parent, $query)->select(\sprintf('COUNT(%s)', self::ALIAS));
+        $qb = $this->relatedQuery($relation, $parent, $query)->select('COUNT(1)');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -78,7 +78,7 @@ final class DoctrineRelationProvider implements RelationDataProvider
             return $this->countByIds($relation, $this->pivotRelatedIds($relation, $parent), $query, exclude: true);
         }
 
-        $qb = $this->linkableQuery($relation, $query)->select(\sprintf('COUNT(%s)', self::ALIAS));
+        $qb = $this->linkableQuery($relation, $query)->select('COUNT(1)');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -255,7 +255,7 @@ final class DoctrineRelationProvider implements RelationDataProvider
             return 0;
         }
 
-        $qb = $this->idScopedQuery($relation, $ids, $exclude, $query)->select(\sprintf('COUNT(%s)', self::ALIAS));
+        $qb = $this->idScopedQuery($relation, $ids, $exclude, $query)->select('COUNT(1)');
 
         return (int) $qb->getQuery()->getSingleScalarResult();
     }
@@ -284,10 +284,10 @@ final class DoctrineRelationProvider implements RelationDataProvider
     }
 
     /**
-     * Apply equality (and IS NULL) conditions, binding every value as a parameter.
+     * Apply equality (and IS NULL / IS NOT NULL) conditions, binding every value as a parameter.
      * Field names come from trusted developer configuration (the resource scope).
      *
-     * @param array<string, scalar|bool|null> $filters
+     * @param array<string, scalar|bool|Condition|null> $filters
      */
     private function applyFilters(QueryBuilder $qb, array $filters): void
     {
@@ -296,6 +296,11 @@ final class DoctrineRelationProvider implements RelationDataProvider
             $column = self::ALIAS.'.'.$field;
             if (null === $value) {
                 $qb->andWhere($qb->expr()->isNull($column));
+
+                continue;
+            }
+            if (Condition::NotNull === $value) {
+                $qb->andWhere($qb->expr()->isNotNull($column));
 
                 continue;
             }
